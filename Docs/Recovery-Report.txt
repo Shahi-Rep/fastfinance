@@ -1,0 +1,92 @@
+FAST Finance 2.5.1 recovery report
+
+Release identity
+
+The installer supplied through the owner's Dropbox link was 37,300,276 bytes.
+Its SHA-256 matched the original release record exactly.
+
+  2ab838385285f9f7d64d5bf9f4287055c3f46d4121653121522551349014227b
+
+7-Zip verified the original NSIS archive. The original installer, extracted
+payload, and earlier 1.2.x reference materials were retained separately.
+
+Recovered source
+
+- All 51 files in the original Web directory were recovered byte-for-byte.
+  They include the complete interface, styles, report and workflow code,
+  icons, and the canonical Google Sheets gateway.
+- The setup guide, application icon, default application manifest, and
+  Microsoft WebView2 bootstrapper came from the original installer.
+- The Windows host came from the original managed FAST Finance.dll.
+  ILSpy recovered the application entry point, shortcut identity handling,
+  and the WinForms window with its WebView2 bridge. The restored .NET project
+  regenerates the original regular expression patterns.
+- The installed runtime metadata identifies .NET 10.0.15 for Windows x64
+  and Microsoft.Web.WebView2 1.0.3595.46. The restored project pins these
+  dependencies. The original runtime configuration and dependency manifest
+  are included under Verification for comparison.
+- The NSIS installer was reconstructed using the recovered command listing.
+  It keeps the per-user install location, publisher, registry entries,
+  Start menu shortcuts, optional desktop shortcut, and WebView2 prerequisite.
+  Its uninstaller removes known application files and shortcuts. The original
+  uninstaller was skipped by the archive tool and could not be compared
+  instruction by instruction.
+
+Comparison with earlier source
+
+Version 1.2.1 used a .NET 8 WinForms UI and a separate ASP.NET Core and
+PostgreSQL server. The recovered release uses a .NET 10 WinForms host and
+local web interface backed by Apps Script and Google Sheets. PostgreSQL
+schemas and build files from the earlier release are retained as reference.
+
+The earlier Sheets gateway uses protocol 1. The recovered release requires
+protocol 2. The recovered guide identifies both 2.5.0 and 2.5.1 clients as
+compatible with the 2.5.1 gateway. The tested legacy worksheet upgrade
+retains existing journal amounts when it creates the signed state tab.
+The restored gateway preserves the original gzip content type fix at
+checkpoint restoration.
+
+Verification
+
+- The published Windows x64 host compiled successfully from the restored
+  project. NSIS compiled the rebuilt installer and 7-Zip verified the result.
+- 329 of the 333 entries extracted from the original are byte-identical in
+  the rebuilt installer. Every original payload path is present. The four
+  changed entries are the rebuilt app executable and managed DLL, and the
+  System and nsDialogs modules supplied by the recovery build's NSIS version.
+  The archive tool also exposes the rebuilt uninstaller as its own entry.
+  The original and rebuilt dependency and runtime JSON files match.
+- The managed host was decompiled again after the rebuild. The entry-point
+  and shortcut code matched the original decompilation exactly. The window
+  code showed equivalent local-variable, boolean-expression, and generated
+  regular-expression names. The comparison found the same host operations
+  and checks on both versions.
+- All 15 gateway and asset tests passed. They cover protocol checks, setup
+  and checkpoint retry, legacy event migration, remembered sign-in, role
+  scope, idempotent posting, FX, cash custody, balances, reporting, budgets,
+  invoicing, tax, inventory, reconciliation, fixed assets and payroll.
+- The Chromium test passed against the restored source and against the Web
+  directories extracted from the original and rebuilt installers. It tested
+  setup and gateway copy, email-code sign-in, report navigation, and CSV and
+  PDF requests through a simulated desktop bridge.
+
+Equivalence and limits
+
+The web code and Google Sheets gateway are exactly the 2.5.1 release bytes.
+The reconstructed Windows host and installer passed the build and static
+comparison. The behavioral checks passed with a simulated Sheets service,
+email service, and desktop bridge. Native Windows installation, actual
+WebView2 startup and PDF writing, and live Google Sheets deployment were
+outside the execution environment and remain unverified.
+
+The original authored C# and NSIS source files, repository history, and
+build and test scripts were absent from the installer. The recovery uses
+documented replacements where needed. This is a buildable recovery of the
+2.5.1 baseline with the same release and protocol numbers. The source
+package excludes live workbook data and credentials.
+
+Preservation
+
+The authorized private GitHub destination is Shahi-Rep/4AI. The source
+archive includes the build files, version locks, workbook schema, Apps
+Script manifest template, original asset hashes and verification tests.

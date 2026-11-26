@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAST Finance · Getting started</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADrklEQVR42s2Xz2tcVRTHP+fc+34kTmKjGynRhRYEF0IRKm4iXbhR7ELJPxBBK+JCQXdSulBcSOmuugmoG0tRMOBCpBQj7pRAsEGhBMHUirSkTTLJzLz3znExk5hJOvk1EXvgMjDMvPO93+/5ft+9wr8lgAMwcWoozcKYmj/plR1BcBxhP9X5jwS9bSqzrWY1zeTU8tZe0vXF+HjIR4q3EU4Dj6LKoZQZwDzOx43F5ByXLlXrPYUzKGcxXn9hJLfkS0mTk94qoKwcwQ4FgKPEIJImeKu40tDiZS58s8gZVBgfD4yMaGZ/fad5+qw3mi1cEmSflO8OwhEvJM9Sa7S+b+pDz7G4aIG5Oc+fGn1L8+xVX2u2EEkPvXlbZAEJFGVLB/PHYrV0p/z8qx+FiVNDmTAnUY9SGghdwoc+56Ay28qEERUv7c+m80RMI2MiOtrWXLp27u7UV1Y2zHGQbWcDA92PFZSycolhNHUbi2ocJ1FHKgPC5uZpkvD8iWdIkwTzvfvQARWhKEsuz/zEWquFdoMwVFULOx7dfVjofraIUFYVg1nO+xOv8WC8n4Jiqzo7ADAikSWrc/KdN1lpNAgx4t7FpLj7cESkJ7/uzu36CjqkFGWJiGBmuwri7sQQWFldxXyHX4t43G03QZWgiqkiItSSAcIuTDhOJBBr2k39XSruiVJv6xo18OHFz5i/cZ00SXfYnW/IuLxaJ6pupX9/ANZLRfjhl1mu/nYV8kFw640Yb7sgz7ea6+AANnIhRGIIVC53MR5kabpB/bYc6AeAu/P4w4+AG1ma9ZTg2o2F7dbrB4B0fFpaxQevnO5Q6tAjGV58711+/eN3BnYAeWAJiqrckw33WgeYgYDIwcO5bwCrzQa2y2DZYTOwngNpiLxx4SNm56+RZznWw4Z36iu75EQfDNxaWuLm4i2SfLAngNhJzf9EgiRGJCakMfYEcKhDWJlRWbXxaW64+8bqfwjdpbf/hSO1Gg+EYVqhJCchajjEc6JLFJGlrUced0dVWWs2OPvpJFnnQKKiLNz8m2T7u/1A7UVkKZoyo2aCo5uDTUVoFgUXL3/btkEn/JKBAWIIeD9J4ChmYspMbJVMZ2ILEsNRSvPNxx4R4b5arSty2weSvpobMeClXW8508rk1LIEOS9pouBl7yFsL+87A72UNFEJcp7JqeV74GIyPiec+7mqnj72dazkhOTZMdwFs/Wrmfe9HCEGkTwLXpRXmrF8iU++qDM+J/fA5fR/vp7/A4+WCW9x1rqrAAAAAElFTkSuQmCC">
+<style>
+:root{font:15px/1.63 "Segoe UI",system-ui,sans-serif;color:#173238;background:#eef4f1}
+body{max-width:850px;margin:26px auto 60px;padding:0 20px}
+header{background:#064c3f;color:#f0fcf8;border-radius:21px;padding:25px 32px}
+header p{color:#d6f0e7}
+h1,h2,h3{line-height:1.2;letter-spacing:-.025em}
+h1{margin:.25em 0}
+h2{margin:0 0 .65em}
+h3{margin:1.25em 0 .45em}
+section{margin:13px 0;border:1px solid #d4e2dd;background:#fff;border-radius:16px;padding:19px 29px}
+p{margin:.65em 0}
+li+li{margin-top:.5em}
+code{background:#eaf3ee;padding:.13em .34em;border-radius:.3em}
+a{color:#005c47}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th,td{border-bottom:1px solid #d4e2dd;padding:8px;vertical-align:top;text-align:left}
+th{background:#eaf3ee}
+nav{margin-top:12px;display:flex;gap:15px;flex-wrap:wrap}
+footer{margin-top:24px;text-align:center;color:#52686b;font-size:13px}
+footer sup{font-size:.75em}
+@media print{header{background:#fff;color:#111;padding:0}header p{color:#333}section{border:0;padding:0}nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <strong>FAST Finance for Sheets</strong>
+  <h1>Getting started</h1>
+  <p>Set up the company workspace once. Everyone else can sign in with the workspace URL and their own email.</p>
+</header>
+<nav aria-label="Guide sections"><a href="#install">Install</a><a href="#connect">Connect Google Sheets</a><a href="#update">Update a workspace</a><a href="#users">Team access</a><a href="#books">Start the books</a><a href="#support">Troubleshooting</a></nav>
+<section id="install">
+<h2>1. Install FAST Finance</h2>
+<p>Run <code>FAST-Finance-Setup-2.5.5-x64.exe</code> on supported 64-bit Windows 10 or 11. Open FAST Finance from the Start menu or select <strong>Desktop shortcut</strong> during setup. Setup includes the .NET 10 runtime and installs Microsoft’s WebView2 Runtime if it is missing. Internet access is needed to install WebView2 and use the workspace. Windows may show an unknown-publisher notice on an unsigned installer.</p>
+<p>If the taskbar still shows the previous icon after updating, unpin that shortcut, open FAST Finance from the Start menu, and pin the green F icon.</p>
+</section>
+<section id="connect">
+<h2>2. Connect a private Google Sheet</h2>
+<ol>
+  <li>Sign in to a company-controlled Google account with MFA. Open FAST Finance and choose <strong>Set up a company</strong>.</li>
+  <li>Select <strong>Open blank Sheet</strong>. Give the spreadsheet a company-specific name and leave its General access set to <strong>Restricted</strong>. Open <strong>Extensions → Apps Script</strong> in the Sheet.</li>
+  <li>In Apps Script <strong>Project Settings</strong>, confirm <strong>Enable Chrome V8 runtime</strong> is checked. In FAST Finance, select <strong>Copy gateway script</strong>. Replace the sample function in <code>Code.gs</code> with the copied script. In the Apps Script editor, select the <strong>+</strong> next to <strong>Services</strong>, select <strong>Google Sheets API</strong> (v4, identifier <code>Sheets</code>), and select <strong>Add</strong>. Save the project.</li>
+  <li>In the editor’s function list select <code>prepareFastFinance</code>, then select <strong>Run</strong>. Review and grant the Sheets and email permissions for this project. Copy the one-time setup key from the execution log. The key expires in 30 minutes.</li>
+  <li>In Apps Script choose <strong>Deploy → New deployment</strong>. Select <strong>Web app</strong>. Set <strong>Execute as</strong> to <strong>Me</strong> and <strong>Who has access</strong> to <strong>Anyone</strong>, then deploy. Copy the web app URL ending in <code>/exec</code>.</li>
+  <li>Paste the web app URL and setup key into FAST Finance. Enter the company profile, starting date, base and foreign currencies, modules, and the owner’s email. Add teammates now or later. Select <strong>Create company workspace</strong>.</li>
+  <li>Request a sign-in code and enter the code from your email. Setup keys work only before the company is initialized.</li>
+</ol>
+<p>The web app URL is reachable so the desktop client can request sign-in. Financial operations require a valid individual session and server-side role checks. Keep the Sheet private. The Apps Script owner can access all records directly.</p>
+<p>Each company needs its own private Sheet and its own bound web app deployment. If Workspace policy omits the <strong>Anyone</strong> option, this deployment method requires a Google account or Workspace policy that allows it. Enter only the deployment URL and setup key in FAST Finance.</p>
+</section>
+<section id="update">
+<h2>Update an existing workspace</h2>
+<p>Install FAST Finance 2.5.5. Use <strong>Exchange → Check deployment</strong> to see the connected workspace URL and whether it accepts transaction rates. If it reports dated rates only, update the gateway. Make a private copy of the existing Google Sheet before replacing the code. Archive any additional public Apps Script deployments running 2.3.1 through 2.4.1 in <strong>Deploy → Manage deployments</strong>.</p>
+<ol>
+  <li>Close FAST Finance, install the update, and reopen the app.</li>
+  <li>On the welcome screen, choose <strong>Set up a company → Copy gateway script</strong>. As a signed-in administrator, use <strong>Settings → Users → Copy gateway script</strong> or <strong>Exchange → Check deployment → Copy gateway script</strong>.</li>
+  <li>In your existing Google Sheet, open <strong>Extensions → Apps Script</strong>. Replace the contents of <code>Code.gs</code> with the copied script and save.</li>
+  <li>Open <strong>Deploy → Manage deployments</strong> and locate the deployment whose Web app URL matches the active workspace URL. Select <strong>Edit → New version → Deploy</strong> for that deployment.</li>
+  <li>Use <strong>Exchange → Check deployment</strong> to verify the live version. The bundled gateway displays <strong>Gateway 2.5.5</strong> and confirms manual rates are available. Select <strong>Refresh</strong> to reload the other workspace features.</li>
+</ol>
+<p>Use the existing Sheet and web app deployment to keep your saved books. Workbooks from earlier versions may gain a hidden <strong>FAST Finance State</strong> tab when upgraded. Verify the ledger under <strong>Settings → Storage</strong>.</p>
+</section>
+<section id="users">
+<h2>3. Set up team access</h2>
+<p>In <strong>Settings → Users</strong>, create each team account and share the exact workspace URL through a trusted channel. Staff enter the email you registered and choose <strong>Sign in</strong>. FAST Finance uses a valid saved sign-in first and sends a one-time code when needed. The code expires in ten minutes. Select <strong>Remember me on this computer</strong> on a personal or trusted PC to restore sign-in for up to 30 days. Windows protects the device credential for your Windows account. An unchecked box uses a temporary session.</p>
+<table>
+<thead><tr><th>Role</th><th>Permissions</th><th>Active seats</th></tr></thead>
+<tbody>
+<tr><td>Administrator</td><td>Company and user setup, chart of accounts, rates, period controls, finance entries, review, and reporting.</td><td>2</td></tr>
+<tr><td>Supervisor</td><td>Review, flag, and resolve posted entries. The administrator sets financial visibility and decides whether this supervisor may post entries.</td><td>2</td></tr>
+<tr><td>Finance manager</td><td>Work on financial entries using the posting and visibility permissions you assign.</td><td>2</td></tr>
+</tbody>
+</table>
+<p>Use <strong>Manage</strong> to correct a user's sign-in email, disable access, or delete the account. To change an administrator’s email, verify the new address using the code sent to it. Email or access changes revoke their active and remembered sign-ins. Deletion keeps journal entries and audit history. Keep at least one active administrator in your workspace. Leave <strong>Remember me on this computer</strong> selected on a trusted Windows account. Closing FAST Finance and opening it again restores the workspace while that 30-day grant is valid. <strong>Sign out</strong> ends the active session. Choose <strong>Sign out and forget this PC</strong> to revoke the saved sign-in.</p>
+</section>
+<section id="books">
+<h2>4. Start the books</h2>
+<h3>Enter a second currency</h3>
+<p>Choose the currency in <strong>Settings → Company → Additional currency</strong> and save. In <strong>Settings → Exchange rates</strong>, enter how much of the second currency equals one unit of the base currency. For a USD workspace, enter <strong>70</strong> to record <strong>1 USD = 70 AFN</strong>. The ledger keeps original amounts and historical rates. New expenses and payments recognize exchange gains or losses when their carrying value differs from the posted amount.</p>
+<h3>Set up cash accounts</h3>
+<p><strong>Bank</strong> is the only default cash account in a new workspace. To track cash in a safe or held by a CEO or owner, open <strong>General ledger → Chart of accounts → Create account</strong>. Give each location its own code and name, choose <strong>Asset</strong>, and select <strong>Cash or bank account</strong>. If account 1010 has posted history, use <strong>Manage accounts</strong> to give it a name that matches where the cash is held.</p>
+<p>In <strong>Manage accounts</strong>, bring the balance to zero in every currency before clearing <strong>Available for new entries</strong>. Its history stays in the ledger and reports. Select the checkbox again to resume posting or make a correction. A physical cash location requires sufficient funds for each withdrawal. Bank accounts can allow overdrafts through the account settings.</p>
+<h3>Transfers and currency exchanges</h3>
+<p>Choose <strong>New entry → Transfer</strong> to move one currency between eligible bank and physical cash accounts. With staff cash custody enabled, eligible administrator, supervisor, and finance manager balances also appear. Enter a unique reference for staff transfers. Record effective postings on or before today in the company time zone. Future due dates remain available.</p>
+<p>Choose <strong>Exchange → Record exchange</strong> to record a conversion. Staff members can exchange their own held cash when staff cash custody and their exchange permission are enabled. Administrators can also choose a company bank or cash account. With <strong>Enter a transaction rate</strong> selected, enter how many units of the receiving currency you get for one unit of the source currency. The rate applies to that exchange and appears in its history. Choose <strong>Use dated rates</strong> to use the workspace’s saved rates. Exchanges between two non-base currencies use dated base-currency quotes for valuation. Check the receiving amount and post the entry.</p>
+<p>An exchange reduces the first currency balance and adds to the second within the chosen account. If an older entry left a book amount on a zero foreign-currency balance, an administrator can review it and post a correction using <strong>Clear residual</strong>.</p>
+<h3>Choose whether to use Contacts</h3>
+<p>Set <strong>Contact directory</strong> during setup or in <strong>Settings → Company</strong>. With it turned off, enter the customer or supplier name directly on each invoice or bill. Turn it back on to use the saved directory.</p>
+<h3>Record staff cash custody</h3>
+<p>Enable <strong>Staff cash custody</strong> during setup or in <strong>Settings → Company</strong>. In <strong>Cash in hand</strong>, an administrator can allocate cash from a company account and collect it back. Staff handoffs go from an administrator to a supervisor or finance manager, or from a supervisor with posting permission to a finance manager. The sender records each handoff once using a unique reference. Income and expenses can be posted against <strong>My cash in hand</strong>. Date movements on or after the latest activity in the affected balances.</p>
+<p>Administrators see all staff cash, supervisors see their own and finance managers' balances, and finance managers see their own balances. Each staff member sees movements involving their account. In <strong>Settings → Users</strong>, choose <strong>Own entries</strong> to restrict financial reporting to their own activity. Clear staff cash balances before turning off custody. The history remains available.</p>
+<h3>Record an operating expense</h3>
+<p>Choose <strong>New entry → Expense</strong> and select <strong>5100 · Operating expenses</strong>. Choose the required <strong>Operating expense type</strong> for your business. For example, a consultancy can select <strong>Phone and communications</strong>, <strong>Internet and connectivity</strong>, or <strong>Food and refreshments</strong>. If you choose <strong>Other operating expense</strong>, enter its purpose. The category appears in the journal and account activity exports.</p>
+<h3>Export a PDF report</h3>
+<p>In <strong>Reports</strong>, choose the report and a month, fiscal quarter, fiscal year, or custom date range. Select a project on reports that support project filtering. Apply the filters, then select <strong>Export PDF</strong>. Choose a company logo during setup or in <strong>Settings → Company</strong>. FAST Finance stores the logo in your company’s Google Sheet and includes it in reports. A placeholder appears until you add a logo.</p>
+<p><strong>Reports → Income &amp; expenses</strong> starts with the current month. It shows the expense total, detailed expense postings, and finance manager cash receipts by currency. Direct receipts and internal transfers are shown in separate columns. A recorded operating expense type appears below <strong>5100 · Operating expenses</strong>. The PDF and CSV exports follow each user’s financial and cash custody access.</p>
+<p><strong>Profit &amp; loss</strong> uses the posted base-currency amounts, including recorded exchange gains and losses. A new dated rate affects conversions made with that rate. Period-end revaluation applies to outstanding monetary balances and uses the closing rate for the reporting date.</p>
+<p>Company-wide reports show cash and bank balances as of the closing date. Use <strong>Cash movement</strong> for opening balances, movements and closing balances. With staff cash custody enabled, administrators see each holder separately, with the amounts held by currency beneath the account label. Company cash accounts use the names you give them in the chart. The report values cash in the base currency using the amounts posted to the ledger.</p>
+<h3>Set staff visibility and posting permissions</h3>
+<p>In <strong>Settings → Users → Manage</strong>, give each finance manager or supervisor access to company books and reports, their own entries, or the results of projects you select. Only the company-wide view receives company-wide reports and dashboard profit figures. With limited visibility, a user can see their own postings and any project results you assign. <strong>Allow posting financial entries</strong> controls posting separately. Full-company tasks such as bank reconciliation remain in the company-wide view.</p>
+<ul>
+<li><strong>General ledger → Chart of accounts.</strong> Review the starter accounts and create any additional accounts you need. Record opening balances from the start date. Receivables, payables, stock and assets have their own workflows.</li>
+<li><strong>Dashboard → New entry.</strong> Record income, payments, cash transfers and balanced journals. Use <strong>Customize</strong> to show, hide or reorder dashboard cards. Themes and dashboard layouts are stored on each PC.</li>
+<li><strong>Sales and purchases.</strong> Add contacts, post invoices and bills, and apply partial or full settlements. Print invoices or save them as PDFs using the Windows print dialog. Enter dated exchange rates before posting foreign-currency documents.</li>
+<li><strong>Operations.</strong> Enable inventory, assembly, bank matching, projects, budgets, fixed assets, sales tax and payroll journals in <strong>Settings → Company</strong> as needed.</li>
+<li><strong>Reports.</strong> Profit and loss, balance sheet, trial balance, cash movements, account activity, aging and sales tax activity use the same ledger. Export PDF or CSV.</li>
+<li><strong>Review and correction.</strong> Use the review queue for eligible staff postings. Administrator postings are exempt from review. Reverse a journal or document settlement to preserve the record. Close periods after review and reconciliation. Administrators can reopen periods with a reason in the audit log.</li>
+</ul>
+</section>
+<section id="support">
+<h2>Troubleshooting and operating limits</h2>
+<h3>Apps Script cannot save Code.gs</h3>
+<p>Confirm that Chrome V8 is enabled. If an older copy reports “Unexpected token ILLEGAL” on the line with <code>0n</code> or <code>2n</code>, paste the gateway script from the updated installer and save. Once the script saves, select <code>prepareFastFinance</code> from the function list.</p>
+<h3>The app cannot connect</h3>
+<p>Check that <code>prepareFastFinance</code> completed and the URL ends in <code>/exec</code>. Check the deployed version and the web app settings. After changing the code in the editor, create a new version under <strong>Deploy → Manage deployments</strong> to update the existing URL.</p>
+<p>If setup failed with a Blob content type error, update <code>Code.gs</code> and deploy the 2.5.5 gateway using the same Sheet and web app. Run <code>prepareFastFinance</code> to get a fresh setup key while setup is incomplete. If Apps Script says the workspace is already initialized, open it through <strong>Sign in</strong>.</p>
+<h3>The Exchange page reports dated rates only</h3>
+<p>Use <strong>Check deployment</strong> to identify the <code>/exec</code> URL in use. In your Google Sheet’s Apps Script project, select the exact matching URL under <strong>Deploy → Manage deployments</strong> and deploy a new version of the updated <code>Code.gs</code>. Check the deployment again. The updated web app also displays its release when you open its URL in a browser.</p>
+<h3>Copy the sign-in code</h3>
+<p>Select the code in the email and use your email client’s Copy command. Paste the code into FAST Finance. On a phone, press and hold the code to select it.</p>
+<h3>The code did not arrive</h3>
+<p>Check your spam folder and ask your administrator to confirm the email on your account. Select <strong>Send again</strong> when the countdown reaches zero. Requests are spaced at least 60 seconds apart. If you make five requests in an hour without signing in, the app shows how long remains until the next request.</p>
+<p>The sent message means the gateway accepted your request and keeps account registration private. If the message is missing, ask your email administrator to check quarantine. The Sheet owner can check Apps Script executions for mail authorization or quota errors.</p>
+<h3>Storage, backup and scope</h3>
+<p>Keep the spreadsheet and script project restricted to the company owners who administer the data. Preserve all FAST Finance tabs for recovery. Under <strong>Settings → Storage</strong>, verify the event log, save a checkpoint, or create a private backup. Select a closed fiscal year end to include its closing trial balance. The copy contains the verified workbook revision. The original Apps Script binding and signing properties are needed for recovery, so retain access to the original project.</p>
+<p>The dashboard loads a summary and the ledger loads one page at a time. Detailed reports load their requested records when opened. Keep dated backups and confirm the closing balances against statements before moving to a new fiscal series.</p>
+<p>This edition is designed for small teams and uses Apps Script and Sheets quotas. Test with disposable data before entering live financial records. It provides single-location inventory, whole-unit assembly, multi-currency cash accounts, manual statement matching, basic sales tax and aggregate payroll posting. Payroll calculation, statutory tax filing, live bank feeds, intercompany consolidation, and automatic conversion of the older PostgreSQL database are outside this build.</p>
+</section>
+<footer>FAST Technologies<sup>©</sup></footer>
+</body>
+</html>

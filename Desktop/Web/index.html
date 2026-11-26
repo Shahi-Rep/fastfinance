@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <title>FAST Finance</title>
+  <link rel="icon" href="brand.ico">
+  <link rel="stylesheet" href="styles.css">
+  <script src="catalog.js" defer></script>
+  <script src="model.js" defer></script>
+  <script src="version.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="workspace-data.js" defer></script>
+  <script src="pages.js" defer></script>
+  <script src="report-export.js" defer></script>
+  <script src="income-expense-report.js" defer></script>
+  <script src="cash-report.js" defer></script>
+  <script src="exchange.js" defer></script>
+  <script src="custody.js" defer></script>
+  <script src="workflows.js" defer></script>
+</head>
+<body>
+  <main id="app" aria-live="off"><section class="startup-screen" aria-label="FAST Finance startup">
+    <div class="startup-card">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1>FAST Finance</h1>
+      <p>Loading your workspace…</p>
+      <div class="startup-progress" role="progressbar" aria-label="Loading workspace"><span></span></div>
+    </div>
+  </section></main>
+  <div id="financial-report-print"></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div role="status" aria-live="polite" id="toast"></div>
+</body>
+</html>

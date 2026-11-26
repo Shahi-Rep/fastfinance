@@ -1,0 +1,7 @@
+* text=auto
+Desktop/Web/** -text
+"Docs/Getting Started.html" -text
+Desktop/app.manifest -text
+Desktop/*.ico binary
+Installer/*.exe binary
+Verification/installer-disassembly.nsi.txt -text

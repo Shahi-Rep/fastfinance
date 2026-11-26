@@ -1,0 +1,1196 @@
+; NSIS script (UTF-8) NSIS-3 Unicode BadCmd=13
+; Install
+
+Unicode true
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
+
+; --------------------
+; HEADER SIZE: 54808
+; START HEADER SIZE: 300
+; MAX STRING LENGTH: 1024
+; STRING CHARS: 11737
+
+OutFile [NSIS].exe
+!include WinMessages.nsh
+
+ShowInstDetails show
+InstallDirRegKey HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets InstallLocation
+
+
+; --------------------
+; LANG TABLES: 1
+; LANG STRINGS: 71
+
+Name "FAST Finance for Sheets"
+BrandingText "FAST Finance for Sheets"
+
+; LANG: 1033
+LangString LSTR_0 1033 "FAST Finance for Sheets"
+LangString LSTR_1 1033 "FAST Finance for Sheets Setup"
+LangString LSTR_2 1033 "FAST Finance for Sheets"
+LangString LSTR_4 1033 "Space required: "
+LangString LSTR_5 1033 "Can't write: "
+LangString LSTR_8 1033 "Could not find symbol: "
+LangString LSTR_9 1033 "Could not load: "
+LangString LSTR_10 1033 "Create folder: "
+LangString LSTR_11 1033 "Create shortcut: "
+LangString LSTR_12 1033 "Created uninstaller: "
+LangString LSTR_13 1033 "Delete file: "
+LangString LSTR_14 1033 "Delete on reboot: "
+LangString LSTR_15 1033 "Error creating shortcut: "
+LangString LSTR_16 1033 "Error creating: "
+LangString LSTR_17 1033 "Error decompressing data! Corrupted installer?"
+LangString LSTR_19 1033 "ExecShell: "
+LangString LSTR_20 1033 "Execute: "
+LangString LSTR_21 1033 "Extract: "
+LangString LSTR_22 1033 "Extract: error writing to file "
+LangString LSTR_23 1033 "Installer corrupted: invalid opcode"
+LangString LSTR_24 1033 "No OLE for: "
+LangString LSTR_25 1033 "Output folder: "
+LangString LSTR_26 1033 "Remove folder: "
+LangString LSTR_29 1033 "Skipped: "
+LangString LSTR_30 1033 "Copy Details To Clipboard"
+LangString LSTR_32 1033 B
+LangString LSTR_33 1033 " K"
+LangString LSTR_34 1033 " M"
+LangString LSTR_35 1033 " G"
+LangString LSTR_36 1033 "Error opening file for writing: $\r$\n$\r$\n$0$\r$\n$\r$\nClick Abort to stop the installation,$\r$\nRetry to try again, or$\r$\nIgnore to skip this file."
+LangString LSTR_37 1033 0
+LangString LSTR_38 1033 "MS Shell Dlg"
+LangString LSTR_39 1033 Description
+LangString LSTR_40 1033 "Position your mouse over a component to see its description."
+LangString LSTR_41 1033 Installing
+LangString LSTR_42 1033 "Please wait while $(LSTR_70) is being installed."
+LangString LSTR_43 1033 "Installation Complete"
+LangString LSTR_44 1033 "Setup was completed successfully."
+LangString LSTR_45 1033 "Installation Aborted"
+LangString LSTR_46 1033 "Setup was not completed successfully."
+LangString LSTR_47 1033 &Finish
+LangString LSTR_48 1033 "Completing $(LSTR_70) Setup"
+LangString LSTR_49 1033 "Your computer must be restarted in order to complete the installation of $(LSTR_70). Do you want to reboot now?"
+LangString LSTR_50 1033 "Reboot now"
+LangString LSTR_51 1033 "I want to manually reboot later"
+LangString LSTR_52 1033 "$(LSTR_70) has been installed on your computer.$\r$\n$\r$\nClick Finish to close Setup."
+LangString LSTR_53 1033 8
+LangString LSTR_54 1033 "Are you sure you want to quit $(LSTR_2) Setup?"
+LangString LSTR_55 1033 Custom
+LangString LSTR_56 1033 Cancel
+LangString LSTR_57 1033 "< &Back"
+LangString LSTR_58 1033 "&Next >"
+LangString LSTR_59 1033 "Click Next to continue."
+LangString LSTR_60 1033 "Check the components you want to install and uncheck the components you don't want to install. $_CLICK"
+LangString LSTR_61 1033 "Select the type of install:"
+LangString LSTR_62 1033 "Or, select the optional components you wish to install:"
+LangString LSTR_63 1033 "Select components to install:"
+LangString LSTR_64 1033 &Install
+LangString LSTR_65 1033 "Click Install to start the installation."
+LangString LSTR_66 1033 "Show &details"
+LangString LSTR_67 1033 Completed
+LangString LSTR_68 1033 " "
+LangString LSTR_69 1033 &Close
+LangString LSTR_70 1033 "FAST Finance for Sheets"
+
+
+; --------------------
+; VARIABLES: 45
+
+Var _0_
+Var _1_
+Var _2_
+Var _3_
+Var _4_
+Var _5_
+Var _6_
+Var _7_
+Var _8_
+Var _9_
+Var _10_
+Var _11_
+Var _12_
+Var _13_
+Var _14_
+Var _15_
+Var _16_
+Var _17_
+Var _18_
+Var _19_
+Var _20_
+Var _21_
+Var _22_
+Var _23_
+Var _24_
+Var _25_
+Var _26_
+Var _27_
+Var _28_
+Var _29_
+Var _30_
+Var _31_
+Var _32_
+Var _33_
+Var _34_
+Var _35_
+Var _36_
+Var _37_
+Var _38_
+Var _39_
+Var _40_
+Var _41_
+Var _42_
+Var _43_
+Var _44_
+
+
+InstType $(LSTR_55)    ;  Custom
+InstallDir "$LOCALAPPDATA\Programs\FAST Finance Sheets"
+; install_directory_auto_append = "FAST Finance Sheets"
+; wininit = $WINDIR\wininit.ini
+
+
+; --------------------
+; PAGES: 5
+
+; Page 0
+Page custom func_24 func_94 /ENABLECANCEL
+
+; Page 1
+Page components func_95 func_98 func_112 /ENABLECANCEL
+  ComponentsText $(LSTR_60) $(LSTR_61) $(LSTR_62)    ;  "Check the components you want to install and uncheck the components you don't want to install. $_CLICK" "Select the type of install:" "Or, select the optional components you wish to install:"
+
+; Page 2
+Page instfiles func_113 func_116 func_122
+  CompletedText $(LSTR_67)    ;  Completed
+  DetailsButtonText $(LSTR_66)    ;  "Show &details"
+
+/*
+; Page 3
+Page COMPLETED
+*/
+
+; Page 4
+Page custom func_138 func_361
+
+
+; --------------------
+; SECTIONS: 3
+; COMMANDS: 861
+
+Function func_0
+  Call func_842
+  SetDetailsPrint lastused
+  File $PLUGINSDIR\modern-wizard.bmp
+FunctionEnd
+
+
+Function func_4
+  LockWindow on
+  ShowWindow $_6_ ${SW_HIDE}
+  ShowWindow $_5_ ${SW_HIDE}
+  ShowWindow $_0_ ${SW_HIDE}
+  ShowWindow $_2_ ${SW_HIDE}
+  ShowWindow $_4_ ${SW_HIDE}
+  ShowWindow $_7_ ${SW_HIDE}
+  ShowWindow $_8_ ${SW_SHOWNORMAL}
+  LockWindow off
+FunctionEnd
+
+
+Function func_14
+  LockWindow on
+  ShowWindow $_6_ ${SW_SHOWNORMAL}
+  ShowWindow $_5_ ${SW_SHOWNORMAL}
+  ShowWindow $_0_ ${SW_SHOWNORMAL}
+  ShowWindow $_2_ ${SW_SHOWNORMAL}
+  ShowWindow $_4_ ${SW_SHOWNORMAL}
+  ShowWindow $_7_ ${SW_SHOWNORMAL}
+  ShowWindow $_8_ ${SW_HIDE}
+  LockWindow off
+FunctionEnd
+
+
+Function func_24    ; Page 0, Pre
+  nsDialogs::Create 1044
+    ; Call func_842
+    ; SetOverwrite off
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push 1044
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll Create
+  Pop $_12_
+  nsDialogs::SetRTL $(LSTR_37)    ;  0
+    ; Call func_842
+    ; AllowSkipFiles off
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_37)    ;  0
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll SetRTL
+  SetCtlColors $_12_ "" 0xFFFFFF
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x0000000E|0x00000100 0 0u 0u 109u 193u ""
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push ""
+    ; Push 193u
+    ; Push 109u
+    ; Push 0u
+    ; Push 0u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x0000000E|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_13_
+  SetBrandingImage /IMGID=189 es
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 10u 195u 28u "Install FAST Finance"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "Install FAST Finance"
+    ; Push 28u
+    ; Push 195u
+    ; Push 10u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_15_
+  SetCtlColors $_15_ 0x000000 0xFFFFFF
+  CreateFont $_16_ $(LSTR_38) 12 700    ;  "MS Shell Dlg"
+  SendMessage $_15_ ${WM_SETFONT} $_16_ 0
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 45u 195u 130u "Install the Windows app, then sign in or set up a company with a private Google Sheet. This setup supports 64-bit Windows 10 and 11."
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "Install the Windows app, then sign in or set up a company with a private Google Sheet. This setup supports 64-bit Windows 10 and 11."
+    ; Push 130u
+    ; Push 195u
+    ; Push 45u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_17_
+  SetCtlColors $_17_ 0x000000 0xFFFFFF
+  Call func_4
+  nsDialogs::Show
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll Show
+  Call func_14
+  IntCmp $_14_ 0 label_93
+  System::Call gdi32::DeleteObject(ps) $_14_
+    ; Call func_842
+    ; AllowSkipFiles on
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $_14_
+    ; Push gdi32::DeleteObject(ps)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+label_93:
+FunctionEnd
+
+
+Function func_94    ; Page 0, Leave
+FunctionEnd
+
+
+Function func_95    ; Page 1, Pre
+  SendMessage $_0_ ${WM_SETTEXT} 0 "STR:Choose shortcuts"
+  SendMessage $_2_ ${WM_SETTEXT} 0 "STR:Select Desktop shortcut to add FAST Finance to your desktop."
+FunctionEnd
+
+
+Function func_98    ; Page 1, Show
+  FindWindow $_18_ "#32770" "" $HWNDPARENT
+  GetDlgItem $_19_ $_18_ 1006
+  GetDlgItem $_20_ $_18_ 1021
+  GetDlgItem $_21_ $_18_ 1022
+  GetDlgItem $_22_ $_18_ 1017
+  GetDlgItem $_23_ $_18_ 1032
+  GetDlgItem $_24_ $_18_ 1042
+  GetDlgItem $_26_ $_18_ 1043
+  GetDlgItem $_27_ $_18_ 1023
+  SendMessage $_24_ ${WM_SETTEXT} 0 STR:$(LSTR_39)    ;  Description
+  EnableWindow $_26_ 0
+  SendMessage $_26_ ${WM_SETTEXT} 0 STR:$(LSTR_40)    ;  "Position your mouse over a component to see its description."
+  StrCpy $_25_ $(LSTR_40)    ;  "Position your mouse over a component to see its description."
+FunctionEnd
+
+
+Function func_112    ; Page 1, Leave
+FunctionEnd
+
+
+Function func_113    ; Page 2, Pre
+  SendMessage $_0_ ${WM_SETTEXT} 0 STR:$(LSTR_41)    ;  Installing
+  SendMessage $_2_ ${WM_SETTEXT} 0 STR:$(LSTR_42)    ;  "Please wait while $(LSTR_70) is being installed." "FAST Finance for Sheets"
+FunctionEnd
+
+
+Function func_116    ; Page 2, Show
+  FindWindow $_28_ "#32770" "" $HWNDPARENT
+  GetDlgItem $_29_ $_28_ 1006
+  GetDlgItem $_30_ $_28_ 1004
+  GetDlgItem $_31_ $_28_ 1027
+  GetDlgItem $_32_ $_28_ 1016
+FunctionEnd
+
+
+Function func_122    ; Page 2, Leave
+  IfAbort label_126
+  SendMessage $_0_ ${WM_SETTEXT} 0 STR:$(LSTR_43)    ;  "Installation Complete"
+  SendMessage $_2_ ${WM_SETTEXT} 0 STR:$(LSTR_44)    ;  "Setup was completed successfully."
+  Goto label_128
+label_126:
+  SendMessage $_0_ ${WM_SETTEXT} 0 STR:$(LSTR_45)    ;  "Installation Aborted"
+  SendMessage $_2_ ${WM_SETTEXT} 0 STR:$(LSTR_46)    ;  "Setup was not completed successfully."
+label_128:
+  IfAbort label_129
+label_129:
+FunctionEnd
+
+
+Function func_130
+  Call func_842
+  SetDetailsPrint lastused
+  SetOverwrite on
+  File $PLUGINSDIR\modern-wizard.bmp
+  Call func_0
+  SetAutoClose true
+  Return
+
+  ExecShell open "$INSTDIR\Getting Started.html"    ; "open $INSTDIR\Getting Started.html"
+FunctionEnd
+
+
+Function func_138    ; Page 4, Pre
+  SendMessage $_9_ ${WM_SETTEXT} 0 STR:$(LSTR_47)    ;  &Finish
+  nsDialogs::Create 1044
+    ; Call func_842
+    ; SetOverwrite off
+    ; AllowSkipFiles off
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push 1044
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll Create
+  Pop $_33_
+  nsDialogs::SetRTL $(LSTR_37)    ;  0
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_37)    ;  0
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll SetRTL
+  SetCtlColors $_33_ "" 0xFFFFFF
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x0000000E|0x00000100 0 0u 0u 109u 193u ""
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push ""
+    ; Push 193u
+    ; Push 109u
+    ; Push 0u
+    ; Push 0u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x0000000E|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_34_
+  SetBrandingImage /IMGID=189 ""
+  IfRebootFlag 0 label_231
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 10u 195u 28u $(LSTR_48)    ;  "Completing $(LSTR_70) Setup" "FAST Finance for Sheets"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_48)    ;  "Completing $(LSTR_70) Setup" "FAST Finance for Sheets"
+    ; Push 28u
+    ; Push 195u
+    ; Push 10u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_36_
+  SetCtlColors $_36_ 0x000000 0xFFFFFF
+  CreateFont $_37_ $(LSTR_38) 12 700    ;  "MS Shell Dlg"
+  SendMessage $_36_ ${WM_SETFONT} $_37_ 0
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 45u 195u 40u $(LSTR_49)    ;  "Your computer must be restarted in order to complete the installation of $(LSTR_70). Do you want to reboot now?" "FAST Finance for Sheets"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_49)    ;  "Your computer must be restarted in order to complete the installation of $(LSTR_70). Do you want to reboot now?" "FAST Finance for Sheets"
+    ; Push 40u
+    ; Push 195u
+    ; Push 45u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_38_
+  SetCtlColors $_38_ 0x000000 0xFFFFFF
+  nsDialogs::CreateControl BUTTON 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000009|0x00002000 0 120u 90u 195u 10u $(LSTR_50)    ;  "Reboot now"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_50)    ;  "Reboot now"
+    ; Push 10u
+    ; Push 195u
+    ; Push 90u
+    ; Push 120u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000009|0x00002000
+    ; Push BUTTON
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_42_
+  SetCtlColors $_42_ 0x000000 0xFFFFFF
+  nsDialogs::CreateControl BUTTON 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000009|0x00002000 0 120u 115u 195u 10u $(LSTR_51)    ;  "I want to manually reboot later"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_51)    ;  "I want to manually reboot later"
+    ; Push 10u
+    ; Push 195u
+    ; Push 115u
+    ; Push 120u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000009|0x00002000
+    ; Push BUTTON
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_43_
+  SetCtlColors $_43_ 0x000000 0xFFFFFF
+  SendMessage $_42_ 0x00F1 1 0
+  System::Call user32::SetFocus(p$_42_)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push user32::SetFocus(p$_42_)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  Goto label_307
+label_231:
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 10u 195u 28u $(LSTR_48)    ;  "Completing $(LSTR_70) Setup" "FAST Finance for Sheets"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_48)    ;  "Completing $(LSTR_70) Setup" "FAST Finance for Sheets"
+    ; Push 28u
+    ; Push 195u
+    ; Push 10u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_36_
+  SetCtlColors $_36_ 0x000000 0xFFFFFF
+  CreateFont $_37_ $(LSTR_38) 12 700    ;  "MS Shell Dlg"
+  SendMessage $_36_ ${WM_SETFONT} $_37_ 0
+  nsDialogs::CreateControl STATIC 0x40000000|0x10000000|0x04000000|0x00000100 0x00000020 120u 45u 195u 40u $(LSTR_52)    ;  "$(LSTR_70) has been installed on your computer.$\r$\n$\r$\nClick Finish to close Setup." "FAST Finance for Sheets"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $(LSTR_52)    ;  "$(LSTR_70) has been installed on your computer.$\r$\n$\r$\nClick Finish to close Setup." "FAST Finance for Sheets"
+    ; Push 40u
+    ; Push 195u
+    ; Push 45u
+    ; Push 120u
+    ; Push 0x00000020
+    ; Push 0x40000000|0x10000000|0x04000000|0x00000100
+    ; Push STATIC
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_38_
+  SetCtlColors $_38_ 0x000000 0xFFFFFF
+  nsDialogs::CreateControl BUTTON 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000003|0x00002000 0 120u 90u 195u 10u "Open FAST Finance"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "Open FAST Finance"
+    ; Push 10u
+    ; Push 195u
+    ; Push 90u
+    ; Push 120u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x00010000|0x00000000|0x00000C00|0x00000003|0x00002000
+    ; Push BUTTON
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_40_
+  SetCtlColors $_40_ 0x000000 0xFFFFFF
+  SendMessage $_40_ 0x00F1 1 0
+  System::Call user32::SetFocus(p$_40_)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push user32::SetFocus(p$_40_)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  nsDialogs::CreateControl LINK 0x40000000|0x10000000|0x04000000|0x00010000|0x0000000B 0 120u 175u 195u 10u "Read the Google Sheets setup guide"
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "Read the Google Sheets setup guide"
+    ; Push 10u
+    ; Push 195u
+    ; Push 175u
+    ; Push 120u
+    ; Push 0
+    ; Push 0x40000000|0x10000000|0x04000000|0x00010000|0x0000000B
+    ; Push LINK
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll CreateControl
+  Pop $_41_
+  SetCtlColors $_41_ 0x000080 0xFFFFFF
+  Push $0
+  Push $1
+  StrCpy $1 $_41_
+  StrCpy $0 137
+  nsDialogs::OnClick $1 $0
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $0
+    ; Push $1
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll OnClick
+  Pop $1
+  Pop $0
+label_307:
+  Push $1
+  System::Call *(i12,i0,p)p.r1
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push *(i12,i0,p)p.r1
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Call USER32::SystemParametersInfo(i0x42,i12,pr1,i0)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push USER32::SystemParametersInfo(i0x42,i12,pr1,i0)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Call *$1(i,i.s)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push *$1(i,i.s)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  Pop $_44_
+  System::Free $1
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $1
+    ; CallInstDLL $PLUGINSDIR\System.dll Free
+  Pop $1
+  IntOp $_44_ $_44_ & 0x01
+  IntCmp $_44_ 0 label_347
+  System::Call "UXTHEME::SetWindowTheme(p$_42_,w$\" $\",w$\" $\")"
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "UXTHEME::SetWindowTheme(p$_42_,w$\" $\",w$\" $\")"
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Call "UXTHEME::SetWindowTheme(p$_43_,w$\" $\",w$\" $\")"
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "UXTHEME::SetWindowTheme(p$_43_,w$\" $\",w$\" $\")"
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Call "UXTHEME::SetWindowTheme(p$_40_,w$\" $\",w$\" $\")"
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push "UXTHEME::SetWindowTheme(p$_40_,w$\" $\",w$\" $\")"
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+label_347:
+  Call func_4
+  nsDialogs::Show
+    ; Call func_842
+    ; File $PLUGINSDIR\nsDialogs.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; CallInstDLL $PLUGINSDIR\nsDialogs.dll Show
+  Call func_14
+  IntCmp $_35_ 0 label_360
+  System::Call gdi32::DeleteObject(ps) $_35_
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push $_35_
+    ; Push gdi32::DeleteObject(ps)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+label_360:
+FunctionEnd
+
+
+Function func_361    ; Page 4, Leave
+  IfRebootFlag 0 label_368
+  SendMessage $_42_ 0x00F0 0 0 $_39_
+  IntCmp $_39_ 1 0 label_367 label_367
+  Reboot
+    ; Quit
+  Goto label_368
+label_367:
+  Return
+
+label_368:
+  SendMessage $_40_ 0x00F0 0 0 $_39_
+  IntCmp $_39_ 1 0 label_371 label_371
+  Exec "$\"$INSTDIR\FAST Finance.exe$\""
+label_371:
+FunctionEnd
+
+
+Function .onGUIInit
+  GetDlgItem $_0_ $HWNDPARENT 1037
+  CreateFont $_1_ $(LSTR_38) $(LSTR_53) 700    ;  "MS Shell Dlg" 8
+  SendMessage $_0_ ${WM_SETFONT} $_1_ 0
+  GetDlgItem $_2_ $HWNDPARENT 1038
+  SetCtlColors $_0_ 0x000000 0xFFFFFF
+  SetCtlColors $_2_ 0x000000 0xFFFFFF
+  GetDlgItem $_3_ $HWNDPARENT 1034
+  SetCtlColors $_3_ "" 0xFFFFFF
+  GetDlgItem $_4_ $HWNDPARENT 1039
+  SetCtlColors $_4_ "" 0xFFFFFF
+  GetDlgItem $_6_ $HWNDPARENT 1028
+  SetCtlColors $_6_ /BRANDING ""
+  GetDlgItem $_5_ $HWNDPARENT 1256
+  SetCtlColors $_5_ /BRANDING ""
+  SendMessage $_5_ ${WM_SETTEXT} 0 "STR:$(LSTR_0) "    ;  "FAST Finance for Sheets"
+  GetDlgItem $_7_ $HWNDPARENT 1035
+  GetDlgItem $_8_ $HWNDPARENT 1045
+  GetDlgItem $_9_ $HWNDPARENT 1
+  GetDlgItem $_10_ $HWNDPARENT 2
+  GetDlgItem $_11_ $HWNDPARENT 3
+  Call func_130
+FunctionEnd
+
+
+Function .onUserAbort
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION $(LSTR_54) IDYES label_396    ;  "Are you sure you want to quit $(LSTR_2) Setup?" "FAST Finance for Sheets"
+  Abort
+label_396:
+FunctionEnd
+
+
+Function .onInit
+  System::Call kernel32::GetCurrentProcess()p.s
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push kernel32::GetCurrentProcess()p.s
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Call kernel32::IsWow64Process2(ps,*i0s,*i)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push kernel32::IsWow64Process2(ps,*i0s,*i)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  Push |
+  System::Call kernel32::IsWow64Process(p-1,*i0s)
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; Push kernel32::IsWow64Process(p-1,*i0s)
+    ; CallInstDLL $PLUGINSDIR\System.dll Call
+  System::Int64Op
+    ; Call func_842
+    ; File $PLUGINSDIR\System.dll
+    ; SetDetailsPrint lastused ; !!!! Unknown Params:  Dir "" ProgramFilesDir $(LSTR_0)   ; 13 0 1 -1    ;  "FAST Finance for Sheets"
+    ; CallInstDLL $PLUGINSDIR\System.dll Int64Op
+  Pop $_44_
+  StrCmp $_44_ 0 0 label_422
+  MessageBox MB_OK|MB_ICONSTOP "FAST Finance requires 64-bit Windows."
+  SetErrorLevel 1
+  Abort
+label_422:
+FunctionEnd
+
+
+Section "FAST Finance" ; Section_0
+  ; AddSize 124131
+  SectionIn 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 RO
+  SetShellVarContext current
+  SetRegView 32
+  ReadRegStr $0 HKLM SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5} pv
+  StrCmp $0 "" 0 label_428
+  Goto label_429
+label_428:
+  StrCmp $0 0.0.0.0 0 label_430
+label_429:
+  ReadRegStr $0 HKCU SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5} pv
+label_430:
+  StrCmp $0 "" 0 label_432
+  Goto label_433
+label_432:
+  StrCmp $0 0.0.0.0 0 label_445
+label_433:
+  DetailPrint "Installing Microsoft Edge WebView2 Runtime..."
+  Call func_842
+  SetDetailsPrint lastused
+  SetOverwrite on
+  AllowSkipFiles on
+  File $PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe
+  ClearErrors
+  ExecWait "$\"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe$\" /silent /install" $0
+  IfErrors 0 label_441
+  Goto label_442
+label_441:
+  StrCmp $0 0 label_445
+label_442:
+  MessageBox MB_OK|MB_ICONSTOP "Microsoft Edge WebView2 could not be installed. Install the Evergreen WebView2 Runtime from Microsoft, then run this setup again."
+  SetErrorLevel 1
+  Abort
+label_445:
+  SetRegView 64
+  SetOutPath $INSTDIR
+  StrCpy $_OUTDIR $OUTDIR
+  File Accessibility.dll
+  File "FAST Finance Green.ico"
+  File "FAST Finance.deps.json"
+  File "FAST Finance.dll"
+  File "FAST Finance.exe"
+  File "FAST Finance.runtimeconfig.json"
+  File "Getting Started.html"
+  File Microsoft.CSharp.dll
+  File Microsoft.DiaSymReader.Native.amd64.dll
+  File Microsoft.VisualBasic.Core.dll
+  File Microsoft.VisualBasic.Forms.dll
+  File Microsoft.VisualBasic.dll
+  File Microsoft.Web.WebView2.Core.dll
+  File Microsoft.Web.WebView2.Core.xml
+  File Microsoft.Web.WebView2.WinForms.dll
+  File Microsoft.Web.WebView2.WinForms.xml
+  File Microsoft.Win32.Primitives.dll
+  File Microsoft.Win32.Registry.AccessControl.dll
+  File Microsoft.Win32.Registry.dll
+  File Microsoft.Win32.SystemEvents.dll
+  File System.AppContext.dll
+  File System.Buffers.dll
+  File System.CodeDom.dll
+  File System.Collections.Concurrent.dll
+  File System.Collections.Immutable.dll
+  File System.Collections.NonGeneric.dll
+  File System.Collections.Specialized.dll
+  File System.Collections.dll
+  File System.ComponentModel.Annotations.dll
+  File System.ComponentModel.DataAnnotations.dll
+  File System.ComponentModel.EventBasedAsync.dll
+  File System.ComponentModel.Primitives.dll
+  File System.ComponentModel.TypeConverter.dll
+  File System.ComponentModel.dll
+  File System.Configuration.ConfigurationManager.dll
+  File System.Configuration.dll
+  File System.Console.dll
+  File System.Core.dll
+  File System.Data.Common.dll
+  File System.Data.DataSetExtensions.dll
+  File System.Data.dll
+  File System.Design.dll
+  File System.Diagnostics.Contracts.dll
+  File System.Diagnostics.Debug.dll
+  File System.Diagnostics.DiagnosticSource.dll
+  File System.Diagnostics.EventLog.Messages.dll
+  File System.Diagnostics.EventLog.dll
+  File System.Diagnostics.FileVersionInfo.dll
+  File System.Diagnostics.PerformanceCounter.dll
+  File System.Diagnostics.Process.dll
+  File System.Diagnostics.StackTrace.dll
+  File System.Diagnostics.TextWriterTraceListener.dll
+  File System.Diagnostics.Tools.dll
+  File System.Diagnostics.TraceSource.dll
+  File System.Diagnostics.Tracing.dll
+  File System.DirectoryServices.dll
+  File System.Drawing.Common.dll
+  File System.Drawing.Design.dll
+  File System.Drawing.Primitives.dll
+  File System.Drawing.dll
+  File System.Dynamic.Runtime.dll
+  File System.Formats.Asn1.dll
+  File System.Formats.Nrbf.dll
+  File System.Formats.Tar.dll
+  File System.Globalization.Calendars.dll
+  File System.Globalization.Extensions.dll
+  File System.Globalization.dll
+  File System.IO.Compression.Brotli.dll
+  File System.IO.Compression.FileSystem.dll
+  File System.IO.Compression.Native.dll
+  File System.IO.Compression.ZipFile.dll
+  File System.IO.Compression.dll
+  File System.IO.FileSystem.AccessControl.dll
+  File System.IO.FileSystem.DriveInfo.dll
+  File System.IO.FileSystem.Primitives.dll
+  File System.IO.FileSystem.Watcher.dll
+  File System.IO.FileSystem.dll
+  File System.IO.IsolatedStorage.dll
+  File System.IO.MemoryMappedFiles.dll
+  File System.IO.Packaging.dll
+  File System.IO.Pipelines.dll
+  File System.IO.Pipes.AccessControl.dll
+  File System.IO.Pipes.dll
+  File System.IO.UnmanagedMemoryStream.dll
+  File System.IO.dll
+  File System.Linq.AsyncEnumerable.dll
+  File System.Linq.Expressions.dll
+  File System.Linq.Parallel.dll
+  File System.Linq.Queryable.dll
+  File System.Linq.dll
+  File System.Memory.dll
+  File System.Net.Http.Json.dll
+  File System.Net.Http.dll
+  File System.Net.HttpListener.dll
+  File System.Net.Mail.dll
+  File System.Net.NameResolution.dll
+  File System.Net.NetworkInformation.dll
+  File System.Net.Ping.dll
+  File System.Net.Primitives.dll
+  File System.Net.Quic.dll
+  File System.Net.Requests.dll
+  File System.Net.Security.dll
+  File System.Net.ServerSentEvents.dll
+  File System.Net.ServicePoint.dll
+  File System.Net.Sockets.dll
+  File System.Net.WebClient.dll
+  File System.Net.WebHeaderCollection.dll
+  File System.Net.WebProxy.dll
+  File System.Net.WebSockets.Client.dll
+  File System.Net.WebSockets.dll
+  File System.Net.dll
+  File System.Numerics.Vectors.dll
+  File System.Numerics.dll
+  File System.ObjectModel.dll
+  File System.Private.CoreLib.dll
+  File System.Private.DataContractSerialization.dll
+  File System.Private.Uri.dll
+  File System.Private.Windows.Core.dll
+  File System.Private.Windows.GdiPlus.dll
+  File System.Private.Xml.Linq.dll
+  File System.Private.Xml.dll
+  File System.Reflection.DispatchProxy.dll
+  File System.Reflection.Emit.ILGeneration.dll
+  File System.Reflection.Emit.Lightweight.dll
+  File System.Reflection.Emit.dll
+  File System.Reflection.Extensions.dll
+  File System.Reflection.Metadata.dll
+  File System.Reflection.Primitives.dll
+  File System.Reflection.TypeExtensions.dll
+  File System.Reflection.dll
+  File System.Resources.Extensions.dll
+  File System.Resources.Reader.dll
+  File System.Resources.ResourceManager.dll
+  File System.Resources.Writer.dll
+  File System.Runtime.CompilerServices.Unsafe.dll
+  File System.Runtime.CompilerServices.VisualC.dll
+  File System.Runtime.Extensions.dll
+  File System.Runtime.Handles.dll
+  File System.Runtime.InteropServices.JavaScript.dll
+  File System.Runtime.InteropServices.RuntimeInformation.dll
+  File System.Runtime.InteropServices.dll
+  File System.Runtime.Intrinsics.dll
+  File System.Runtime.Loader.dll
+  File System.Runtime.Numerics.dll
+  File System.Runtime.Serialization.Formatters.dll
+  File System.Runtime.Serialization.Json.dll
+  File System.Runtime.Serialization.Primitives.dll
+  File System.Runtime.Serialization.Xml.dll
+  File System.Runtime.Serialization.dll
+  File System.Runtime.dll
+  File System.Security.AccessControl.dll
+  File System.Security.Claims.dll
+  File System.Security.Cryptography.Algorithms.dll
+  File System.Security.Cryptography.Cng.dll
+  File System.Security.Cryptography.Csp.dll
+  File System.Security.Cryptography.Encoding.dll
+  File System.Security.Cryptography.OpenSsl.dll
+  File System.Security.Cryptography.Pkcs.dll
+  File System.Security.Cryptography.Primitives.dll
+  File System.Security.Cryptography.ProtectedData.dll
+  File System.Security.Cryptography.X509Certificates.dll
+  File System.Security.Cryptography.Xml.dll
+  File System.Security.Cryptography.dll
+  File System.Security.Permissions.dll
+  File System.Security.Principal.Windows.dll
+  File System.Security.Principal.dll
+  File System.Security.SecureString.dll
+  File System.Security.dll
+  File System.ServiceModel.Web.dll
+  File System.ServiceProcess.dll
+  File System.Text.Encoding.CodePages.dll
+  File System.Text.Encoding.Extensions.dll
+  File System.Text.Encoding.dll
+  File System.Text.Encodings.Web.dll
+  File System.Text.Json.dll
+  File System.Text.RegularExpressions.dll
+  File System.Threading.AccessControl.dll
+  File System.Threading.Channels.dll
+  File System.Threading.Overlapped.dll
+  File System.Threading.Tasks.Dataflow.dll
+  File System.Threading.Tasks.Extensions.dll
+  File System.Threading.Tasks.Parallel.dll
+  File System.Threading.Tasks.dll
+  File System.Threading.Thread.dll
+  File System.Threading.ThreadPool.dll
+  File System.Threading.Timer.dll
+  File System.Threading.dll
+  File System.Transactions.Local.dll
+  File System.Transactions.dll
+  File System.ValueTuple.dll
+  File System.Web.HttpUtility.dll
+  File System.Web.dll
+  File System.Windows.Extensions.dll
+  File System.Windows.Forms.Design.Editors.dll
+  File System.Windows.Forms.Design.dll
+  File System.Windows.Forms.Primitives.dll
+  File System.Windows.Forms.dll
+  File System.Windows.dll
+  File System.Xml.Linq.dll
+  File System.Xml.ReaderWriter.dll
+  File System.Xml.Serialization.dll
+  File System.Xml.XDocument.dll
+  File System.Xml.XPath.XDocument.dll
+  File System.Xml.XPath.dll
+  File System.Xml.XmlDocument.dll
+  File System.Xml.XmlSerializer.dll
+  File System.Xml.dll
+  File System.dll
+  File WebView2Loader.dll
+  File WindowsBase.dll
+  File clretwrc.dll
+  File clrgc.dll
+  File clrgcexp.dll
+  File clrjit.dll
+  File coreclr.dll
+  File createdump.exe
+  File hostfxr.dll
+  File hostpolicy.dll
+  File mscordaccore.dll
+  File mscordaccore_amd64_amd64_10.0.1526.53008.dll
+  File mscordbi.dll
+  File mscorlib.dll
+  File mscorrc.dll
+  File msquic.dll
+  File netstandard.dll
+  SetOutPath $_OUTDIR\Web
+  File Gateway.gs
+  File app.js
+  File brand.ico
+  File cash-report.js
+  File catalog.js
+  File custody.js
+  File exchange.js
+  File index.html
+  File model.js
+  File pages.js
+  File report-export.js
+  File styles.css
+  File version.js
+  File workflows.js
+  File workspace-data.js
+  SetOutPath $_OUTDIR\Web\icons
+  File Lucide-LICENSE.txt
+  File arrow.png
+  File assets.png
+  File back.png
+  File bank.png
+  File book.png
+  File budgets.png
+  File cash.png
+  File close.png
+  File contacts.png
+  File copy.png
+  File down.png
+  File edit.png
+  File expense.png
+  File export.png
+  File help.png
+  File home.png
+  File income.png
+  File inventory.png
+  File layout.png
+  File ledger.png
+  File link.png
+  File logout.png
+  File payroll.png
+  File plus.png
+  File production.png
+  File profit.png
+  File projects.png
+  File purchases.png
+  File refresh.png
+  File reports.png
+  File review.png
+  File sales.png
+  File settings.png
+  File theme.png
+  File up.png
+  SetOutPath $_OUTDIR\cs
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\de
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\es
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\fr
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\it
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\ja
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\ko
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\pl
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\pt-BR
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\ru
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\runtimes
+  SetOutPath $_OUTDIR\runtimes\win-x64
+  SetOutPath $_OUTDIR\runtimes\win-x64\native
+  File WebView2Loader.dll
+  SetOutPath $_OUTDIR\tr
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\zh-Hans
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR\zh-Hant
+  File Microsoft.VisualBasic.Forms.resources.dll
+  File System.Windows.Forms.Design.resources.dll
+  File System.Windows.Forms.Primitives.resources.dll
+  File System.Windows.Forms.resources.dll
+  SetOutPath $_OUTDIR
+  WriteUninstaller $INSTDIR\Uninstall.exe ;  $INSTDIR\$INSTDIR\Uninstall.exe    ; !!! ERROR: SKIP possible BadCmd
+  CreateDirectory "$SMPROGRAMS\FAST Finance for Sheets"
+  CreateShortCut "$SMPROGRAMS\FAST Finance for Sheets\FAST Finance.lnk" "$INSTDIR\FAST Finance.exe" "" "$INSTDIR\FAST Finance Green.ico"
+  CreateShortCut "$SMPROGRAMS\FAST Finance for Sheets\Getting Started.lnk" "$INSTDIR\Getting Started.html"
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets DisplayName "FAST Finance for Sheets"
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets DisplayVersion 2.5.1
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets Publisher "FAST Technologies"
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets InstallLocation $INSTDIR
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets DisplayIcon "$INSTDIR\FAST Finance Green.ico"
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets UninstallString $\"$INSTDIR\Uninstall.exe$\"
+  WriteRegStr HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets QuietUninstallString "$\"$INSTDIR\Uninstall.exe$\" /S"
+  WriteRegDWORD HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets NoModify 1
+  WriteRegDWORD HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets NoRepair 1
+  SectionGetSize 0 $0
+  WriteRegDWORD HKCU Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets EstimatedSize $0
+SectionEnd
+
+
+Section /o "Desktop shortcut" ; Section_1
+  SetShellVarContext current
+  CreateShortCut "$DESKTOP\FAST Finance.lnk" "$INSTDIR\FAST Finance.exe" "" "$INSTDIR\FAST Finance Green.ico"
+SectionEnd
+
+
+Section ; Section_2
+  StrCpy $0 ""
+  SectionGetFlags 1 $_44_
+  IntOp $_44_ $_44_ & 1
+  IntCmp $_44_ 1 0 label_820 label_820
+  StrCpy $0 --desktop
+label_820:
+  ClearErrors
+  ExecWait "$\"$INSTDIR\FAST Finance.exe$\" --register-shortcuts $0" $1
+  IfErrors 0 label_824
+  Goto label_825
+label_824:
+  StrCmp $1 0 label_826
+label_825:
+  DetailPrint "Windows could not register the FAST Finance shortcut identity."
+label_826:
+SectionEnd
+
+
+Function .onMouseOverSection
+  StrCmp $0 -1 0 label_832
+  SendMessage $_26_ ${WM_SETTEXT} 0 STR:
+  EnableWindow $_26_ 0
+  SendMessage $_26_ ${WM_SETTEXT} 0 STR:$_25_
+  Goto label_841
+label_832:
+  StrCmp $0 0 0 label_837
+  SendMessage $_26_ ${WM_SETTEXT} 0 STR:
+  EnableWindow $_26_ 1
+  SendMessage $_26_ ${WM_SETTEXT} 0 "STR:Install FAST Finance and a Start menu shortcut."
+  Goto label_841
+label_837:
+  StrCmp $0 1 0 label_841
+  SendMessage $_26_ ${WM_SETTEXT} 0 STR:
+  EnableWindow $_26_ 1
+  SendMessage $_26_ ${WM_SETTEXT} 0 "STR:Create a FAST Finance shortcut on your desktop."
+label_841:
+FunctionEnd
+
+
+Function func_842
+  SetDetailsPrint lastused
+  StrCmp $PLUGINSDIR "" 0 label_855
+  Push $0
+  Push $1
+  StrCpy $1 $0 "" $(LSTR_0)    ;  "FAST Finance for Sheets"
+label_847:
+  SetErrors
+  GetTempFileName $0
+  Delete $0
+  CreateDirectory $0 ; CreateRestrictedDirectory
+  IfErrors label_856
+  StrCpy $PLUGINSDIR $0
+  Pop $1
+  Pop $0
+label_855:
+  Return
+
+label_856:
+  IntOp $1 $1 + 1
+  StrCmp $1 9 0 label_847
+  MessageBox MB_OK|MB_ICONSTOP "Error! Can't initialize plug-ins directory. Please try again later." /SD IDOK
+  Quit
+FunctionEnd
+
+
+
+; --------------------
+; UNREFERENCED STRINGS:
+
+/*
+17 CommonFilesDir
+32 "C:\Program Files"
+49 $PROGRAMFILES
+52 "$PROGRAMFILES\Common Files"
+68 $COMMONFILES
+363 $_13_
+904 $_34_
+*/

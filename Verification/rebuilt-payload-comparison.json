@@ -1,0 +1,18 @@
+{
+  "originalEntries": 333,
+  "rebuiltEntries": 334,
+  "identical": 329,
+  "originalOnly": [],
+  "rebuiltOnly": [
+    "Uninstall.exe"
+  ],
+  "changed": [
+    "$PLUGINSDIR/System.dll",
+    "$PLUGINSDIR/nsDialogs.dll",
+    "FAST Finance.dll",
+    "FAST Finance.exe"
+  ],
+  "identicalWebFiles": 51,
+  "rebuiltInstallerSha256": "1c6b2ef56eca603d4e926dc9a66aa13f2401f45a8dc26ad2c03dfc0ceb60c7f7",
+  "rebuiltInstallerBytes": 37282401
+}
