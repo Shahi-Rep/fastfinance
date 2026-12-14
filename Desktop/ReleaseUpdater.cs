@@ -18,7 +18,7 @@ namespace FastFinance;
 internal sealed class ReleaseUpdater(string localFolder)
 {
 	internal sealed record UpdateStatus(string State, bool Connected, string? Version = null, string? Repository = null);
-	internal sealed record ReleaseAsset(string Repository, Version Version, long Id, long Size, string Digest)
+	internal sealed record ReleaseAsset(string Repository, Version Version, long Id, long Size, string Digest, string? Commit = null)
 	{
 		public string FileName => $"FAST-Finance-Setup-{Version.ToString(3)}-x64.exe";
 	}
@@ -176,7 +176,7 @@ internal sealed class ReleaseUpdater(string localFolder)
 		timeout.CancelAfter(TimeSpan.FromSeconds(25));
 		try
 		{
-			using var request = ApiRequest(repository, "latest", "application/vnd.github+json", token);
+			using var request = ApiRequest(repository, "releases/latest", "application/vnd.github+json", token);
 			using var response = await GitHub.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 			if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
 				return (null, false, true);
@@ -217,12 +217,24 @@ internal sealed class ReleaseUpdater(string localFolder)
 			if (Regex.IsMatch(hash, @"\Asha256:[a-fA-F0-9]{64}\z", RegexOptions.CultureInvariant))
 				return new(repository, version, number, length, hash[7..]);
 		}
-		return null;
+		return ReadRepositoryInstaller(repository, version, release);
+	}
+
+	private static ReleaseAsset? ReadRepositoryInstaller(string repository, Version version, JsonElement release)
+	{
+		if (!release.TryGetProperty("body", out var body) || body.ValueKind != JsonValueKind.String) return null;
+		// A release can pin the installer to a repository commit when binary
+		// attachment uploads are unavailable. Its path is fixed by the app.
+		var manifest = Regex.Match(body.GetString()!,
+			@"^<!-- fast-finance-installer commit=(?<commit>[a-f0-9]{40}|[a-f0-9]{64}) size=(?<size>[1-9][0-9]{0,8}) sha256=(?<hash>[a-f0-9]{64}) -->\r?$",
+			RegexOptions.CultureInvariant | RegexOptions.Multiline);
+		if (!manifest.Success || !long.TryParse(manifest.Groups["size"].Value, out var size) || size > 100 * 1024 * 1024) return null;
+		return new(repository, version, 0, size, manifest.Groups["hash"].Value, manifest.Groups["commit"].Value);
 	}
 
 	private static HttpRequestMessage ApiRequest(string repository, string endpoint, string accept, string? token)
 	{
-		var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/releases/{endpoint}");
+		var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/{endpoint}");
 		request.Headers.Accept.ParseAdd(accept);
 		request.Headers.UserAgent.ParseAdd("FAST-Finance/" + InstalledVersion.ToString(3));
 		request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
@@ -231,11 +243,14 @@ internal sealed class ReleaseUpdater(string localFolder)
 	}
 
 	internal static bool AssetRedirect(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https" && uri.IsDefaultPort &&
-		uri.UserInfo.Length == 0 && uri.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com" or "github-releases.githubusercontent.com";
+		uri.UserInfo.Length == 0 && uri.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com" or
+		"github-releases.githubusercontent.com" or "raw.githubusercontent.com";
 
 	private static async Task<HttpResponseMessage> OpenInstallerAsync(ReleaseAsset release, string? token, CancellationToken cancellation)
 	{
-		using var request = ApiRequest(release.Repository, $"assets/{release.Id}", "application/octet-stream", token);
+		using var request = release.Commit == null
+			? ApiRequest(release.Repository, $"releases/assets/{release.Id}", "application/octet-stream", token)
+			: ApiRequest(release.Repository, $"contents/Windows/{release.FileName}?ref={release.Commit}", "application/vnd.github.raw+json", token);
 		var response = await GitHub.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
 		if (response.StatusCode is not (HttpStatusCode.Redirect or HttpStatusCode.TemporaryRedirect)) return response;
 		using (response)
@@ -275,7 +290,7 @@ internal sealed class ReleaseUpdater(string localFolder)
 				}
 				file.Position = 0;
 				if (!await MatchesAsync(file, release, cancellation))
-					throw new InvalidOperationException("The installer failed the GitHub checksum check.");
+					throw new InvalidOperationException("The installer failed the release checksum check.");
 			}
 			File.Move(temp, path, overwrite: true);
 		}
