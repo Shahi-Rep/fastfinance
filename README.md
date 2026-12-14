@@ -1,4 +1,4 @@
-# FAST Finance 2.5.7
+# FAST Finance 2.5.8
 
 Reviewers can see entry details and submit a decision in one dialog. Finance managers can correct their own eligible postings from My entries. FAST Finance requires an edit reason, records the original and the correction, and returns the replacement to the review queue. Windows can remember multiple workspace accounts separately.
 
@@ -30,7 +30,7 @@ Run from the root of the source package.
 python Installer/build-release.py
 ```
 
-If NSIS is outside your PATH, pass the full path to `makensis` with `--makensis`. The output is `Dist/FAST-Finance-Setup-2.5.7-x64.exe`.
+If NSIS is outside your PATH, pass the full path to `makensis` with `--makensis`. The output is `Dist/FAST-Finance-Setup-2.5.8-x64.exe`.
 
 To publish the Windows desktop files separately, run the following command.
 

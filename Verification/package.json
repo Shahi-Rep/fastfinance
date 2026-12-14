@@ -1,6 +1,6 @@
 {
   "name": "fast-finance-baseline-verification",
-  "version": "2.5.7",
+  "version": "2.5.8",
   "private": true,
   "scripts": {
     "test": "node --test gateway.test.cjs browser.test.cjs"
