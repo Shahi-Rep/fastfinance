@@ -4,9 +4,15 @@ Reviewers can see entry details and submit a decision in one dialog. Finance man
 
 ## App updates
 
-**Appearance → App updates** checks the stable Windows releases in `Shahi-Rep/fastfinance` and `Shahi-Rep/4AI`. For private releases, connect a fine-grained GitHub token with **Contents: Read-only** access to either repository or both. The app encrypts the token for the current Windows user and uses it only with the GitHub API. The app verifies the installer against the SHA-256 digest and size published by GitHub before running the silent per-user upgrade.
+**Appearance → App updates** checks the stable Windows releases in `Shahi-Rep/fastfinance` and `Shahi-Rep/4AI`. For private releases, connect a fine-grained GitHub token with **Contents: Read-only** access to either repository or both. The app encrypts the token for the current Windows user and uses it only with the GitHub API. The app verifies the installer against the release’s SHA-256 digest and size before running the silent per-user upgrade.
 
 To publish an update, tag the source commit as `vMAJOR.MINOR.PATCH`, publish a stable release, and attach `FAST-Finance-Setup-MAJOR.MINOR.PATCH-x64.exe`. Use the versioned output from the build below. When both repositories offer the same version, the app chooses `Shahi-Rep/fastfinance`.
+
+If release attachments are unavailable, commit the same installer at `Windows/FAST-Finance-Setup-MAJOR.MINOR.PATCH-x64.exe` on the `release-installers` branch. Add a download link and this marker to the release notes, filling in the installer commit ID, byte count, and lowercase SHA-256 digest. Keep the release tag on the source commit.
+
+```text
+<!-- fast-finance-installer commit=COMMIT size=BYTES sha256=DIGEST -->
+```
 
 ## Source layout
 
