@@ -37,7 +37,7 @@ footer sup{font-size:.75em}
 <nav aria-label="Guide sections"><a href="#install">Install</a><a href="#connect">Connect Google Sheets</a><a href="#update">Update a workspace</a><a href="#users">Team access</a><a href="#books">Start the books</a><a href="#support">Troubleshooting</a></nav>
 <section id="install">
 <h2>1. Install FAST Finance</h2>
-<p>Run <code>FAST-Finance-Setup-2.5.5-x64.exe</code> on supported 64-bit Windows 10 or 11. Open FAST Finance from the Start menu or select <strong>Desktop shortcut</strong> during setup. Setup includes the .NET 10 runtime and installs Microsoft’s WebView2 Runtime if it is missing. Internet access is needed to install WebView2 and use the workspace. Windows may show an unknown-publisher notice on an unsigned installer.</p>
+<p>Run <code>FAST-Finance-Setup-2.5.6-x64.exe</code> on supported 64-bit Windows 10 or 11. Open FAST Finance from the Start menu or select <strong>Desktop shortcut</strong> during setup. Setup includes the .NET 10 runtime and installs Microsoft’s WebView2 Runtime if it is missing. Internet access is needed to install WebView2 and use the workspace. Windows may show an unknown-publisher notice on an unsigned installer.</p>
 <p>If the taskbar still shows the previous icon after updating, unpin that shortcut, open FAST Finance from the Start menu, and pin the green F icon.</p>
 </section>
 <section id="connect">
@@ -56,15 +56,16 @@ footer sup{font-size:.75em}
 </section>
 <section id="update">
 <h2>Update an existing workspace</h2>
-<p>Install FAST Finance 2.5.5. Use <strong>Exchange → Check deployment</strong> to see the connected workspace URL and whether it accepts transaction rates. If it reports dated rates only, update the gateway. Make a private copy of the existing Google Sheet before replacing the code. Archive any additional public Apps Script deployments running 2.3.1 through 2.4.1 in <strong>Deploy → Manage deployments</strong>.</p>
+<p>Install FAST Finance 2.5.6 and update the gateway to enable entry corrections. Use <strong>Exchange → Check deployment</strong> to find the connected workspace URL. Make a private copy of the existing Google Sheet before replacing the code. Archive any additional public Apps Script deployments running 2.3.1 through 2.4.1 in <strong>Deploy → Manage deployments</strong>.</p>
 <ol>
   <li>Close FAST Finance, install the update, and reopen the app.</li>
   <li>On the welcome screen, choose <strong>Set up a company → Copy gateway script</strong>. As a signed-in administrator, use <strong>Settings → Users → Copy gateway script</strong> or <strong>Exchange → Check deployment → Copy gateway script</strong>.</li>
   <li>In your existing Google Sheet, open <strong>Extensions → Apps Script</strong>. Replace the contents of <code>Code.gs</code> with the copied script and save.</li>
   <li>Open <strong>Deploy → Manage deployments</strong> and locate the deployment whose Web app URL matches the active workspace URL. Select <strong>Edit → New version → Deploy</strong> for that deployment.</li>
-  <li>Use <strong>Exchange → Check deployment</strong> to verify the live version. The bundled gateway displays <strong>Gateway 2.5.5</strong> and confirms manual rates are available. Select <strong>Refresh</strong> to reload the other workspace features.</li>
+  <li>Use <strong>Exchange → Check deployment</strong> to verify the live version. The bundled gateway displays <strong>Gateway 2.5.6</strong> and confirms manual rates are available. Select <strong>Refresh</strong> to reload the other workspace features.</li>
 </ol>
 <p>Use the existing Sheet and web app deployment to keep your saved books. Workbooks from earlier versions may gain a hidden <strong>FAST Finance State</strong> tab when upgraded. Verify the ledger under <strong>Settings → Storage</strong>.</p>
+<p>Finance managers can open <strong>My entries → Details → Edit</strong> on their own eligible postings. Saving a correction with a reason preserves the original posting and sends the revised entry back to the review queue. Closed and reconciled entries require a separate adjustment.</p>
 </section>
 <section id="users">
 <h2>3. Set up team access</h2>
@@ -119,7 +120,7 @@ footer sup{font-size:.75em}
 <p>Confirm that Chrome V8 is enabled. If an older copy reports “Unexpected token ILLEGAL” on the line with <code>0n</code> or <code>2n</code>, paste the gateway script from the updated installer and save. Once the script saves, select <code>prepareFastFinance</code> from the function list.</p>
 <h3>The app cannot connect</h3>
 <p>Check that <code>prepareFastFinance</code> completed and the URL ends in <code>/exec</code>. Check the deployed version and the web app settings. After changing the code in the editor, create a new version under <strong>Deploy → Manage deployments</strong> to update the existing URL.</p>
-<p>If setup failed with a Blob content type error, update <code>Code.gs</code> and deploy the 2.5.5 gateway using the same Sheet and web app. Run <code>prepareFastFinance</code> to get a fresh setup key while setup is incomplete. If Apps Script says the workspace is already initialized, open it through <strong>Sign in</strong>.</p>
+<p>If setup failed with a Blob content type error, update <code>Code.gs</code> and deploy the 2.5.6 gateway using the same Sheet and web app. Run <code>prepareFastFinance</code> to get a fresh setup key while setup is incomplete. If Apps Script says the workspace is already initialized, open it through <strong>Sign in</strong>.</p>
 <h3>The Exchange page reports dated rates only</h3>
 <p>Use <strong>Check deployment</strong> to identify the <code>/exec</code> URL in use. In your Google Sheet’s Apps Script project, select the exact matching URL under <strong>Deploy → Manage deployments</strong> and deploy a new version of the updated <code>Code.gs</code>. Check the deployment again. The updated web app also displays its release when you open its URL in a browser.</p>
 <h3>Copy the sign-in code</h3>

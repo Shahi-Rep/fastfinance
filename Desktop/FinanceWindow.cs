@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -63,6 +65,9 @@ internal sealed partial class FinanceWindow : Form
 	private bool loading = true;
 
 	private static readonly string RememberedFile = Path.Combine(LocalFolder, "RememberedAccess.dat");
+
+	private const int RememberedFileLimit = 512 * 1024;
+	private static readonly Mutex RememberedLock = new(false, @"Local\FAST Finance Remembered Access " + WindowsIdentity.GetCurrent().User?.Value);
 
 	public FinanceWindow()
 	{
@@ -259,7 +264,7 @@ internal sealed partial class FinanceWindow : Form
 		long? contentLength = response.Content.Headers.ContentLength;
 		if (contentLength.HasValue && contentLength.GetValueOrDefault() > 16777216)
 		{
-			throw new UserMessage("The Google Sheets response exceeds this version’s supported size.");
+			throw new UserMessage("The workspace response exceeds this version’s supported size.");
 		}
 		JsonElement result2;
 		await using (Stream stream = await response.Content.ReadAsStreamAsync(ct))
@@ -271,7 +276,7 @@ internal sealed partial class FinanceWindow : Form
 			{
 				if (result.Length + num > 16777216)
 				{
-					throw new UserMessage("The Google Sheets response exceeds this version’s supported size.");
+					throw new UserMessage("The workspace response exceeds this version’s supported size.");
 				}
 				await result.WriteAsync(block.AsMemory(0, num), ct);
 			}
@@ -476,74 +481,62 @@ internal sealed partial class FinanceWindow : Form
 		{
 			return response;
 		}
-		JsonObject jsonObject = JsonNode.Parse(response.GetRawText()).AsObject();
-		JsonObject jsonObject2 = jsonObject["data"].AsObject();
-		JsonNode jsonNode = jsonObject2["remembered"];
-		jsonObject2.Remove("remembered");
-		jsonObject2["remembered"] = false;
-		JsonElement value2;
-		bool flag = request.GetProperty("data").TryGetProperty("remember", out value2) && value2.ValueKind == JsonValueKind.True;
+		JsonObject result = JsonNode.Parse(response.GetRawText()).AsObject();
+		JsonObject signIn = result["data"].AsObject();
+		JsonNode? remembered = signIn["remembered"];
+		signIn["remembered"] = false;
+		bool remember = request.GetProperty("data").TryGetProperty("remember", out var choice) && choice.ValueKind == JsonValueKind.True;
 		try
 		{
-			if (!flag)
+			JsonNode user = signIn["snapshot"]["user"];
+			string userId = user["id"].GetValue<string>();
+			RememberedAccess? access = null;
+			if (remember && remembered is JsonObject)
 			{
-				File.Delete(RememberedFile);
-			}
-			else if (jsonNode is JsonObject)
-			{
-				JsonNode jsonNode2 = jsonObject2["snapshot"]["user"];
-				RememberedAccess access = new RememberedAccess(endpoint, jsonNode2["id"].GetValue<string>(), jsonNode["credential"].GetValue<string>(), jsonNode["expires"].GetValue<long>(), jsonNode2["email"].GetValue<string>(), true);
+				access = new(endpoint, userId, remembered["credential"].GetValue<string>(),
+					remembered["expires"].GetValue<long>(), user["email"].GetValue<string>(), true);
 				if (!ValidRememberedAccess(access))
-				{
 					throw new CryptographicException("The server returned an invalid device credential.");
-				}
-				SaveRememberedAccess(access);
-				jsonObject2["remembered"] = true;
 			}
-			else
-			{
-				File.Delete(RememberedFile);
-				jsonObject2["rememberWarning"] = "Update the deployed Apps Script to enable Remember me.";
-			}
+			UpdateRememberedAccess(endpoint, userId, access, selectAccount: true);
+			signIn["remembered"] = access != null;
+			if (remember && access == null)
+				signIn["rememberWarning"] = "Update the deployed Apps Script to enable Remember me.";
 		}
-		catch (Exception ex) when (((ex is CryptographicException || ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is NullReferenceException) ? 1 : 0) != 0)
+		catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or InvalidOperationException or NullReferenceException)
 		{
-			jsonObject2["rememberWarning"] = "Windows could not update the saved sign-in on this computer.";
+			signIn["rememberWarning"] = "Windows could not update the saved sign-in on this computer.";
 		}
-		return JsonSerializer.SerializeToElement(jsonObject, JsonOptions);
+		return JsonSerializer.SerializeToElement(result, JsonOptions);
 	}
 
 	private async Task<object?> RestoreSignInAsync(JsonElement scope)
 	{
-		RememberedAccess access = ReadRememberedAccess();
-		if ((object)access == null)
-		{
-			return null;
-		}
-		string email = null;
+		var accounts = ReadRememberedAccounts();
+		string? email = null;
+		RememberedAccess? access;
 		if (scope.ValueKind == JsonValueKind.Object)
 		{
-			if (scope.GetProperty("endpoint").GetString() != access.Endpoint)
+			string? endpoint = scope.GetProperty("endpoint").GetString();
+			string? userId = scope.TryGetProperty("userId", out var id) ? id.GetString() : null;
+			email = scope.TryGetProperty("email", out var address) ? address.GetString() : null;
+			access = accounts.FirstOrDefault(account => account.Endpoint == endpoint &&
+				(userId == null || account.UserId == userId) &&
+				(email == null || string.Equals(email, account.Email, StringComparison.OrdinalIgnoreCase)));
+			if (access == null && email != null)
 			{
-				return null;
-			}
-			if (scope.TryGetProperty("userId", out var value) && value.GetString() != access.UserId)
-			{
-				return null;
-			}
-			if (scope.TryGetProperty("email", out var value2))
-			{
-				email = value2.GetString();
-			}
-			if (email != null && access.Email != null && !string.Equals(email, access.Email, StringComparison.OrdinalIgnoreCase))
-			{
-				return null;
+				// Very old credentials did not store an email. Verify it in the reply below.
+				access = accounts.FirstOrDefault(account => account.Endpoint == endpoint && account.Email == null &&
+					(userId == null || account.UserId == userId));
 			}
 		}
-		if (email == null && access.AutoResume == false)
+		else
 		{
-			return null;
+			access = accounts.FirstOrDefault(account => account.AutoResume != false);
 		}
+		if (access == null || email == null && access.AutoResume == false)
+			return null;
+
 		string body = JsonSerializer.Serialize(new
 		{
 			version = 2,
@@ -559,7 +552,7 @@ internal sealed partial class FinanceWindow : Form
 		{
 			if (jsonElement.TryGetProperty("signInRequired", out var value3) && value3.ValueKind == JsonValueKind.True)
 			{
-				ForgetRememberedAccess(access);
+				UpdateRememberedAccess(access.Endpoint, access.UserId, null, expected: access);
 				return null;
 			}
 			throw new UserMessage(jsonElement.GetProperty("error").GetString() ?? "The saved sign-in could not be restored.");
@@ -576,24 +569,15 @@ internal sealed partial class FinanceWindow : Form
 		{
 			return null;
 		}
-		if (ReadRememberedAccess() != access)
+		try
 		{
-			return null;
+			if (!UpdateRememberedAccess(access.Endpoint, access.UserId, access with { Email = text, AutoResume = true },
+				expected: access, selectAccount: true))
+				return null;
 		}
-		RememberedAccess rememberedAccess = access with
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
 		{
-			Email = text,
-			AutoResume = true
-		};
-		if (rememberedAccess != access)
-		{
-			try
-			{
-				SaveRememberedAccess(rememberedAccess);
-			}
-			catch (Exception ex) when (((ex is IOException || ex is UnauthorizedAccessException || ex is CryptographicException) ? 1 : 0) != 0)
-			{
-			}
+			throw new UserMessage("Windows could not restore the saved sign-in on this computer.");
 		}
 		return new
 		{
@@ -609,25 +593,17 @@ internal sealed partial class FinanceWindow : Form
 		string text = data.GetProperty("endpoint").GetString() ?? "";
 		string token = data.GetProperty("token").GetString() ?? "";
 		string text2 = data.GetProperty("userId").GetString() ?? "";
-		RememberedAccess rememberedAccess = ReadRememberedAccess();
+		RememberedAccess? rememberedAccess = ReadRememberedAccounts()
+			.FirstOrDefault(account => account.Endpoint == text && account.UserId == text2);
 		string rememberCredential = "";
 		bool keep = false;
-		if ((object)rememberedAccess != null && rememberedAccess.Endpoint == text && rememberedAccess.UserId == text2)
+		if (rememberedAccess != null)
 		{
 			keep = data.TryGetProperty("keepRemembered", out var value) && value.ValueKind == JsonValueKind.True;
 			try
 			{
-				if (keep)
-				{
-					SaveRememberedAccess(rememberedAccess with
-					{
-						AutoResume = false
-					});
-				}
-				else
-				{
-					ForgetRememberedAccess(rememberedAccess);
-				}
+				var replacement = keep ? rememberedAccess with { AutoResume = false } : null;
+				UpdateRememberedAccess(text, text2, replacement, expected: rememberedAccess);
 			}
 			catch (Exception ex) when (((ex is IOException || ex is UnauthorizedAccessException || ex is CryptographicException) ? 1 : 0) != 0)
 			{
@@ -668,28 +644,32 @@ internal sealed partial class FinanceWindow : Form
 		}
 	}
 
-	private static RememberedAccess? ReadRememberedAccess()
+	private static List<RememberedAccess> ReadRememberedAccounts()
 	{
 		try
 		{
-			if (!File.Exists(RememberedFile) || new FileInfo(RememberedFile).Length > 4096)
-			{
-				return null;
-			}
-			byte[] array = ProtectedData.Unprotect(File.ReadAllBytes(RememberedFile), null, DataProtectionScope.CurrentUser);
+			if (!File.Exists(RememberedFile) || new FileInfo(RememberedFile).Length > RememberedFileLimit)
+				return [];
+
+			byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(RememberedFile), null, DataProtectionScope.CurrentUser);
 			try
 			{
-				RememberedAccess rememberedAccess = JsonSerializer.Deserialize<RememberedAccess>(array, JsonOptions);
-				return ((object)rememberedAccess != null && ValidRememberedAccess(rememberedAccess)) ? rememberedAccess : null;
+				// 2.5.5 wrote a single object. The next successful sign-in migrates it.
+				using var document = JsonDocument.Parse(clear);
+				var root = document.RootElement;
+				List<RememberedAccess> accounts = root.ValueKind == JsonValueKind.Object
+					? [root.Deserialize<RememberedAccess>(JsonOptions)]
+					: root.Deserialize<List<RememberedAccess>>(JsonOptions) ?? [];
+				return accounts.Where(account => account != null && ValidRememberedAccess(account)).ToList();
 			}
 			finally
 			{
-				CryptographicOperations.ZeroMemory(array);
+				CryptographicOperations.ZeroMemory(clear);
 			}
 		}
-		catch (Exception ex) when (((ex is CryptographicException || ex is IOException || ex is UnauthorizedAccessException || ex is JsonException) ? 1 : 0) != 0)
+		catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or JsonException)
 		{
-			return null;
+			return [];
 		}
 	}
 
@@ -702,36 +682,67 @@ internal sealed partial class FinanceWindow : Form
 		return false;
 	}
 
-	private static void SaveRememberedAccess(RememberedAccess access)
+	private static bool UpdateRememberedAccess(string endpoint, string userId, RememberedAccess? replacement,
+		RememberedAccess? expected = null, bool selectAccount = false)
 	{
-		Directory.CreateDirectory(LocalFolder);
-		byte[] array = JsonSerializer.SerializeToUtf8Bytes(access, JsonOptions);
-		byte[] bytes;
 		try
 		{
-			bytes = ProtectedData.Protect(array, null, DataProtectionScope.CurrentUser);
+			if (!RememberedLock.WaitOne(TimeSpan.FromSeconds(3)))
+				throw new IOException("The saved sign-ins are in use.");
+		}
+		catch (AbandonedMutexException)
+		{
+			// The previous process exited. Its last completed atomic write is readable.
+		}
+
+		try
+		{
+			var accounts = ReadRememberedAccounts();
+			if (expected != null && !accounts.Contains(expected))
+				return false;
+			var next = accounts.Where(account => account.Endpoint != endpoint || account.UserId != userId)
+				.Select(account => selectAccount ? account with { AutoResume = false } : account).ToList();
+			if (replacement != null)
+				next.Insert(0, replacement);
+			if (next.SequenceEqual(accounts))
+				return true;
+			if (next.Count == 0)
+				File.Delete(RememberedFile);
+			else
+				SaveRememberedAccounts(next);
+			return true;
 		}
 		finally
 		{
-			CryptographicOperations.ZeroMemory(array);
-		}
-		string text = Path.Combine(LocalFolder, Guid.NewGuid().ToString("N") + ".tmp");
-		try
-		{
-			File.WriteAllBytes(text, bytes);
-			File.Move(text, RememberedFile, overwrite: true);
-		}
-		finally
-		{
-			File.Delete(text);
+			RememberedLock.ReleaseMutex();
 		}
 	}
 
-	private static void ForgetRememberedAccess(RememberedAccess expected)
+	private static void SaveRememberedAccounts(List<RememberedAccess> accounts)
 	{
-		if (ReadRememberedAccess() == expected)
+		Directory.CreateDirectory(LocalFolder);
+		byte[] clear = JsonSerializer.SerializeToUtf8Bytes(accounts, JsonOptions);
+		byte[] encrypted;
+		try
 		{
-			File.Delete(RememberedFile);
+			encrypted = ProtectedData.Protect(clear, null, DataProtectionScope.CurrentUser);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(clear);
+		}
+		if (encrypted.Length > RememberedFileLimit)
+			throw new IOException("The saved sign-ins exceed the supported size.");
+
+		string temp = Path.Combine(LocalFolder, Guid.NewGuid().ToString("N") + ".tmp");
+		try
+		{
+			File.WriteAllBytes(temp, encrypted);
+			File.Move(temp, RememberedFile, overwrite: true);
+		}
+		finally
+		{
+			File.Delete(temp);
 		}
 	}
 

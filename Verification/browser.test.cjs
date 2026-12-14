@@ -14,7 +14,7 @@ const mime = {
 };
 const companyLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGNkSA36z8DAwMDEAAUAGUYBukE4iQUAAAAASUVORK5CYII=';
 
-test('The desktop UI previews rates, checks the live deployment and shows headers without subtitles', { timeout: 45000 }, async t => {
+test('The packaged UI handles sign-in, reports, exchange, reviews, and entry corrections', { timeout: 60000 }, async t => {
   const gateway = createGateway(resolve(web, 'Gateway.gs'));
   const finance = { name: 'Test Finance Manager', email: 'test.finance@example.test', role: 'finance',
     access: { visibility: 'own', postEntries: true } };
@@ -33,7 +33,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   postEntry('document.pay', { id: payable.id, amount: '18', cash: 'bank' });
   const staff = gateway.signIn(finance.email);
   postEntry('cash.post', { type: 'Income', amount: '30', cash: 'staffCash', other: 'services' }, staff.token);
-  postEntry('cash.post', { type: 'Expense', amount: '5', cash: 'staffCash', other: 'opex', expenseType: 'phone-communications' }, staff.token);
+  postEntry('cash.post', { type: 'Expense', amount: '5', cash: 'staffCash', other: 'opex', expenseType: 'phone-communications', reference: 'MGR-EXP' }, staff.token);
   gateway.advance(61);
 
   const server = http.createServer((request, response) => {
@@ -84,6 +84,10 @@ test('The desktop UI previews rates, checks the live deployment and shows header
       return reply;
     }
     if (message.type === 'restoreSignIn') return null;
+    if (message.type === 'signOut') {
+      gateway.success('logout', {}, {token:message.payload.token});
+      return {revoked:true};
+    }
     if (message.type === 'reportPdf') {
       await page.emulateMedia({ media: 'print' });
       try {
@@ -133,7 +137,16 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   const url = 'http://127.0.0.1:' + server.address().port + '/index.html';
   await page.goto(url);
   await page.getByRole('heading', { name: 'Welcome' }).waitFor();
+  assert.equal(await page.locator('.start-top .brand-mark, .cover-art').count(), 0);
+  assert.equal(await page.locator('.cover .brand-mark').count(), 1);
+  await page.getByText('Record transactions, manage incoming and outgoing payments, and review your financial flow.').waitFor();
+  assert.equal(await page.getByText('Company data stays in your private Google Sheet.').count(),0);
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  const appearance = page.getByRole('dialog');
+  assert.equal(await appearance.getByLabel('Transparent windows').isChecked(),false);
+  await appearance.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: /Set up a company/ }).click();
+  assert.equal(await page.locator('.start-top .brand-mark').count(),0);
   await page.getByRole('button', { name: 'Copy gateway script' }).click();
   await page.getByText('Gateway script copied.', { exact: true }).waitFor();
   const copied = operations.find(operation => operation.type === 'copy').payload;
@@ -148,11 +161,28 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const otp = page.getByLabel('Sign-in code');
   await otp.waitFor();
+  await page.getByText(/Sent to .* Check your spam folder/).waitFor();
+  assert.equal(await page.getByText('Enter the most recent sign-in code from your email.').count(),0);
+  assert.equal(await page.getByText('Skip codes for up to 30 days on a trusted PC.').count(),1);
+  const timer = page.locator('[data-resend-time]');
+  const resend = page.getByRole('button',{name:'Send again'});
+  assert.equal(await resend.isDisabled(),true);
+  gateway.advance(61);
+  await page.clock.setFixedTime(new Date(BUSINESS_DAY + 'T08:01:01Z'));
+  await timer.waitFor({state:'hidden'});
+  assert.equal(await timer.textContent(),'');
+  assert.equal(await resend.isEnabled(),true);
+  await resend.click();
+  await page.getByText(/Sent to .* Check your spam folder/).waitFor();
+  await timer.waitFor({state:'visible'});
+  assert.equal(await resend.isDisabled(),true);
   const code = gateway.mail.at(-1).body.match(/[A-F0-9]{4}(?:-[A-F0-9]{4}){2}/)[0];
   await otp.fill(code);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByText(COMPANY.name, { exact: true }).first().waitFor();
   assert.equal(await page.locator('.page-head p').count(), 0);
+  assert.equal(await page.getByText('Posted records awaiting review or resolution.').count(),0);
+  assert.equal(await page.locator('[data-connection]').getAttribute('title'),'Workspace connection');
 
   await page.getByRole('button', { name: 'New entry', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -187,7 +217,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   assert.equal(await otherDetail.isDisabled(), true);
   await dialog.getByLabel('Description', { exact: true }).fill('November subscription');
   await post.click();
-  await page.getByText('Saved to Google Sheets.', { exact: true }).waitFor();
+  await page.getByText('Saved.', { exact: true }).waitFor();
   assert.equal(operations.find(operation => operation.payload?.request?.action === 'cash.post').payload.request.data.expenseType, 'internet');
 
   await page.getByRole('button', { name: 'Reports', exact: true }).first().click();
@@ -196,6 +226,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   await page.getByText(/Accrual basis in USD using the amounts recorded/).waitFor();
   await page.getByRole('button', { name: 'Account activity', exact: true }).click();
   await page.getByText('Internet and connectivity · November subscription', { exact: true }).first().waitFor();
+  assert.equal(await page.getByText('Individual debit and credit lines').count(),0);
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
   await page.getByText('PDF saved.', { exact: true }).waitFor();
@@ -215,6 +246,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
 
   await page.getByRole('button', { name: 'Income & expenses', exact: true }).click();
   await page.getByRole('heading', { name: 'Expense details', exact: true }).waitFor();
+  assert.equal(await page.getByText('Cash received by finance managers and posted expenses for the selected dates.').count(),0);
   assert.equal(await page.getByRole('combobox', { name: 'Reporting period', exact: true }).inputValue(), 'month');
   const receipts = page.getByRole('row').filter({ hasText: finance.name }).filter({ hasText: 'USD' }).first();
   assert.match(await receipts.innerText(), /30\.00/);
@@ -247,6 +279,24 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   await queue.getByText(finance.name, { exact: true }).first().waitFor();
   await page.getByRole('button', { name: 'All', exact: true }).click();
   assert.equal(await queue.getByText(OWNER.name, { exact: true }).count(), 0);
+  const pending = queue.getByRole('row').filter({ hasText: 'Payment' });
+  assert.equal(await pending.getByRole('button',{name:'Details'}).count(),0);
+  await pending.getByRole('button',{name:'Review',exact:true}).click();
+  await dialog.getByText('MGR-EXP',{exact:true}).waitFor();
+  const reviewStatus = dialog.getByLabel('Review status');
+  assert.equal(await reviewStatus.inputValue(),'');
+  assert.deepEqual(await reviewStatus.locator('option').allTextContents(),['Pending review','Approved','Flagged','Resolved']);
+  const submitReview = dialog.getByRole('button',{name:'Save review'});
+  await reviewStatus.selectOption('Flagged');
+  await submitReview.click();
+  await dialog.getByRole('alert').getByText('Add a reason when flagging an entry.').waitFor();
+  await reviewStatus.selectOption('Resolved');
+  await submitReview.click();
+  await dialog.getByRole('alert').getByText('Add a reason when resolving an entry.').waitFor();
+  await reviewStatus.selectOption({label:'Approved'});
+  await submitReview.click();
+  await pending.getByText('Approved',{exact:true}).waitFor();
+
   await page.getByRole('button', { name: 'General ledger', exact: true }).click();
   const adminExpense = page.getByRole('row').filter({ hasText: 'November subscription' });
   await adminExpense.getByText('Exempt', { exact: true }).waitFor();
@@ -259,6 +309,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   await page.getByRole('button', { name: 'Cash in hand', exact: true }).click();
   await page.getByRole('heading', { name: 'Cash in hand', exact: true }).waitFor();
   assert.equal(await page.locator('.page-head p').count(), 0);
+  assert.equal(await page.getByText('All staff cash movements',{exact:true}).count(),0);
   await page.getByRole('button', { name: 'Exchange', exact: true }).click();
   await page.getByRole('button', { name: 'Check deployment', exact: true }).click();
   await dialog.getByText('The active deployment supports dated rates only.', { exact: true }).waitFor();
@@ -290,7 +341,7 @@ test('The desktop UI previews rates, checks the live deployment and shows header
 
   olderGateway = false;
   await dialog.getByRole('button', { name: 'Check deployment', exact: true }).click();
-  await dialog.getByText('Gateway 2.5.5 · Manual transaction rates are available.', { exact: true }).waitFor();
+  await dialog.getByText('Gateway 2.5.6 · Manual transaction rates are available.', { exact: true }).waitFor();
   assert.equal(await rate.inputValue(), '65.5');
   await dialog.getByRole('button', { name: 'Post exchange' }).click();
   await page.getByText('1 USD = 65.5 AFN', { exact: true }).waitFor();
@@ -301,5 +352,32 @@ test('The desktop UI previews rates, checks the live deployment and shows header
   await page.getByRole('heading', { name: 'Expense details', exact: true }).waitFor();
   assert.match(await page.getByRole('row').filter({ hasText: finance.name }).filter({ hasText: 'USD' }).first().innerText(), /30\.00/);
   assert.ok(operations.some(operation => operation.payload?.request?.data?.report === 'incomeExpenses'));
+
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  assert.equal(await page.getByText('This PC remembers your account. Select Sign in to return.').count(),0);
+  await page.getByLabel('Your email').fill(finance.email);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByText(/Sent to .* Check your spam folder/).waitFor();
+  await otp.fill(gateway.mail.at(-1).body.match(/[A-F0-9]{4}(?:-[A-F0-9]{4}){2}/)[0]);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('button',{name:'My entries',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Help',exact:true}).count(),0);
+  const staffEntry=page.getByRole('row').filter({hasText:'MGR-EXP'});
+  await staffEntry.getByRole('button',{name:'Details'}).click();
+  await dialog.getByRole('button',{name:'Edit',exact:true}).click();
+  await dialog.getByRole('heading',{name:'Edit payment'}).waitFor();
+  assert.equal(await expenseType.inputValue(),'phone-communications');
+  assert.equal(await amount.inputValue(),'5.00');
+  await amount.fill('7.50');
+  await expenseType.selectOption('internet');
+  await dialog.getByLabel('Reference',{exact:true}).fill('MGR-EDIT');
+  await dialog.getByLabel('Reason for editing').fill('Corrected amount after checking the receipt');
+  await dialog.getByRole('button',{name:'Save changes'}).click();
+  await page.getByText('Changes saved and sent for review.').waitFor();
+  const revised=page.getByRole('row').filter({hasText:'MGR-EDIT'});
+  await revised.getByText('Pending review',{exact:true}).waitFor();
+  await revised.getByRole('button',{name:'Details'}).click();
+  await dialog.getByText(/Corrected amount after checking the receipt/).waitFor();
+  await dialog.getByText(/^Edited /).waitFor();
   assert.deepEqual(pageErrors, []);
 });

@@ -9,7 +9,7 @@ function logoField(logo) {
   return `<div class="company-branding full">
     <div class="logo-mark" data-logo-preview>${logoMark(logo)}</div>
     <div class="flow">
-      ${field('Company logo',input('companyLogo','',{type:'file',attributes:'accept="image/png,image/jpeg,image/webp"'}),{help:'PNG, JPEG or WebP. Saved to your company’s Google Sheet.'})}
+      ${field('Company logo',input('companyLogo','',{type:'file',attributes:'accept="image/png,image/jpeg,image/webp"'}),{help:'PNG, JPEG or WebP.'})}
       <div class="actions"><button class="btn quiet small" type="button" data-remove-logo ${logo ? '' : 'hidden'}>Remove logo</button></div>
     </div></div>`;
 }
@@ -110,7 +110,7 @@ function reportMarkup(report) {
   const metadata = [['Period',report.periodLabel],['Project',report.projectLabel],['Scope',report.scope],
     ['Prepared by',user.name + ' · ' + FF_ROLE_NAMES[user.role]],['Generated',humanDate(today())]];
   return `<header class="pdf-heading"><div><strong>${esc(company.name)}</strong>
-    <h1>${esc(report.heading)}</h1><p>${esc(report.summary)}</p></div><div class="logo-mark">${logoMark(logo)}</div></header>
+    <h1>${esc(report.heading)}</h1>${report.summary ? '<p>'+esc(report.summary)+'</p>' : ''}</div><div class="logo-mark">${logoMark(logo)}</div></header>
     <dl class="pdf-meta">${metadata.filter(([,value])=>value).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')}</dl>
     ${reportSections(report).map(group=>`<section><h2>${esc(group.heading)}</h2>
       ${group.rows.length ? reportPrintTable(group.headers,group.rows) : '<p>'+esc(group.emptyMessage)+'</p>'}</section>`).join('')}

@@ -26,7 +26,7 @@ function custodyPage() {
     (!custody.enabled ? alert('Staff cash custody is disabled. You can still view recorded activity.') : '') +
     (custody.enabled && !canPostStaffCash() ? alert('The staff cash account is disabled in Chart of accounts. Balances and activity remain visible.') : '') +
     `<section class="panel">${section('Cash balances','As of ' + humanDate(today()))}${custodyBalances(custody.holders)}</section>
-    <section class="panel">${section('Cash activity',isAdmin() ? 'All staff cash movements' : 'Movements involving your account',
+    <section class="panel">${section('Cash activity','',
       button('Open report','reports.custody',{small:true,icon:'reports'}))}
       ${rows.length ? table(['Date','Activity','From','To','Amount','Reference',''],rows.map(row=>[
         humanDate(row.date),'<strong>'+esc(CUSTODY_LABELS[row.type])+'</strong><span class="help">'+esc(row.actor)+'</span>',esc(row.fromName),esc(row.toName),
@@ -101,7 +101,7 @@ function custodyReport(filters) {
     }
   }
   return {
-    heading:'Cash custody',summary:isAdmin() ? 'Staff cash movements and balances by currency.' : 'Your cash movements and recorded activity.',
+    heading:'Cash custody',
     scope:isAdmin() ? 'All staff cash' : 'Your cash and activity',
     headers:['Date','Activity','From','To','Project','Reference / Description','Amount'],
     rows:sortDate(activity).map(row=>row.cells),

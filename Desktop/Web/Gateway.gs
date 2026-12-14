@@ -306,16 +306,28 @@ function ffEmpty() {
 }
 
 function ffApply(state, event) {
+  ffApplyChanges(state,event);
+  state.events.push(event);
+  state.keys.set(event.actor + '/' + event.id, event);
+  state.ids.add(event.id);
+}
+
+function ffNewJournals(event) {
+  return event.changes.filter(change=>change.table === 'journals' &&
+    (change.record.id === event.id || event.action === 'journal.edit' && change.record.id === event.id + '-reversal'))
+    .map(change=>change.record);
+}
+
+function ffApplyChanges(state, event) {
   for (const change of event.changes) {
     if (change.table === 'company') state.company = change.record;
     else if (change.table === 'logo') state.logo = change.record;
     else state[change.table][change.record.id] = change.record;
   }
-  state.events.push(event);
-  state.keys.set(event.actor + '/' + event.id, event);
-  state.ids.add(event.id);
-  const journal = event.changes.find(change=>change.table === 'journals' && change.record.id === event.id)?.record;
-  if (!journal) return;
+  for (const journal of ffNewJournals(event)) ffApplyCashPosition(state,journal);
+}
+
+function ffApplyCashPosition(state, journal) {
   const ids = new Set(journal.lines.map(line=>line.account).filter(id=>state.accounts[id]?.kind === 'cash'));
   for (const leg of journal.cashLegs ?? []) if (state.accounts[leg.account]?.kind === 'cash') ids.add(leg.account);
   const settlement = state.settlements[journal.reversalOf || journal.id];
@@ -445,7 +457,7 @@ function ffResults(journals, accounts, from, through, project = '') {
 
 const FF_GATEWAY_FEATURES = ['entryCurrencies','staffAccess','rememberAfterSignOut','cashCustody','companyLogo','sheetHealth',
   'cashReportBreakdown','currencyExchange','contactDirectory','accountManagement','cashTransfers','businessDate','secureGateway',
-  'baseCurrencyQuotes','operatingExpenseTypes','incomeExpenseReport','transactionExchangeRate','adminReviewExemption'];
+  'baseCurrencyQuotes','operatingExpenseTypes','incomeExpenseReport','transactionExchangeRate','adminReviewExemption','entryCorrections'];
 
 function ffLogo(value) {
   if (value === '') return '';
@@ -577,11 +589,15 @@ function ffRate(state, code, date) {
   const rates = Object.values(state.rates).filter(r => r.currency === code && r.date <= date);
   rates.sort((a, b) => b.date.localeCompare(a.date));
   ffNeed(rates.length > 0, 'Add a dated ' + code + ' exchange rate in Settings before posting.');
-  const quote = rates[0];
+  return ffRateQuote(rates[0]);
+}
+
+function ffRateQuote(quote) {
   return quote.perBase ? {perBase:quote.perBase} : {rate:quote.rate};
 }
 
-function ffRecord(command, data, state, user, id, today, stamp) {
+function ffRecord(command, data, state, user, id, today, stamp, corrected = null) {
+  if (command === 'journal.edit') return ffCorrectEntry(data,state,user,id,today,stamp);
   const company = state.company;
   const base = company.base;
   const digits = FF_CURRENCIES[base];
@@ -609,6 +625,7 @@ function ffRecord(command, data, state, user, id, today, stamp) {
   function entryCurrency(day) {
     const currency = data.currency ?? base;
     ffNeed(company.currencies.includes(currency), 'Choose an enabled currency.');
+    if (corrected?.date === day && corrected.exchange?.currency === currency) return corrected.exchange;
     return {currency, ...ffRate(state, currency, day)};
   }
   function ownEntry(journalId) {
@@ -865,8 +882,13 @@ function ffRecord(command, data, state, user, id, today, stamp) {
     const fromAmount = ffMoney(data.amount,FF_CURRENCIES[fromCurrency],'Amount to exchange');
     const transactionRate = data.transactionRate === undefined || data.transactionRate === '' ? 0 :
       ffMoney(data.transactionRate,8,'Exchange rate');
-    const fromRate = transactionRate && toCurrency === base ? {rate:transactionRate} : ffRate(state,fromCurrency,day);
-    const toRate = transactionRate && fromCurrency === base ? {perBase:transactionRate} : ffRate(state,toCurrency,day);
+    const previous = corrected?.conversion;
+    const reuse = corrected?.date === day && previous?.fromCurrency === fromCurrency && previous.toCurrency === toCurrency &&
+      (previous.transactionRate ?? 0) === transactionRate;
+    const fromRate = reuse ? previous.fromRate :
+      transactionRate && toCurrency === base ? {rate:transactionRate} : ffRate(state,fromCurrency,day);
+    const toRate = reuse ? previous.toRate :
+      transactionRate && fromCurrency === base ? {perBase:transactionRate} : ffRate(state,toCurrency,day);
     const toAmount = transactionRate ? ffAmountAtExchangeRate(fromAmount,fromCurrency,toCurrency,transactionRate) :
       ffExchangeAmount(fromAmount,fromCurrency,toCurrency,fromRate,toRate);
     const toBook = transactionRate && fromCurrency === base ? fromAmount : ffConvert(toAmount,toCurrency,base,toRate);
@@ -1006,7 +1028,7 @@ function ffRecord(command, data, state, user, id, today, stamp) {
       const posting = line.side === 'Debit' ? debit(line.target, amount) : credit(line.target, amount);
       return {...posting, original:line.original};
     });
-    journal(opening ? 'Opening balance' : 'Journal', day, memo, lines, {exchange});
+    journal(opening ? 'Opening balance' : 'Journal', day, memo, lines, {exchange,entryLines:inputLines});
   } else if (command === 'journal.reverse') {
     ownEntry(data.id);
     const original = ffEntity(state.journals, data.id, 'journal');
@@ -1021,6 +1043,7 @@ function ffRecord(command, data, state, user, id, today, stamp) {
     ffNeed(ffJournalReview(state,user,original).reviewable, 'This entry is outside your review access.');
     ffNeed(['Reviewed','Flagged','Resolved'].includes(data.status), 'Choose a review status.');
     ffNeed(data.status !== 'Flagged' || memo.length >= 3, 'Add a reason when flagging an entry.');
+    ffNeed(data.status !== 'Resolved' || memo.length >= 3, 'Add a reason when resolving an entry.');
     save('reviews', {id, journalId: original.id, status: data.status, memo, author: user.name, stamp});
   } else if (command === 'product.add') {
     active('inventory');
@@ -1076,12 +1099,15 @@ function ffRecord(command, data, state, user, id, today, stamp) {
     ffNeed(contact.type === 'Both' || contact.type === partyType, 'Choose a contact for this document type.');
     const currency = data.currency;
     ffNeed(company.currencies.includes(currency), 'Choose an enabled currency.');
-    const rate = ffRate(state, currency, day);
+    const prior = corrected && state.documents[corrected.id];
+    const rate = prior?.date === day && prior.currency === currency ? ffRateQuote(prior) : ffRate(state, currency, day);
     const due = ffDate(data.due);
     ffNeed(due >= day, 'The due date must be on or after the document date.');
     ffNeed(Array.isArray(data.lines) && data.lines.length >= 1 && data.lines.length <= 20, 'Add one to twenty invoice or bill lines.');
     const number = ffText(data.number, invoice ? 'Invoice number' : 'Bill number', 40, true);
-    const duplicate = Object.values(state.documents).some(doc => doc.type === data.type &&
+    const predecessors = new Set();
+    for (let previous=corrected; previous; previous=state.journals[previous.correction?.originalId]) predecessors.add(previous.id);
+    const duplicate = Object.values(state.documents).some(doc => !predecessors.has(doc.id) && doc.type === data.type &&
       doc.number.toLowerCase() === number.toLowerCase() && (invoice || (doc.contactId && contact.id ?
         doc.contactId === contact.id : doc.party.name.toLowerCase() === contact.name.toLowerCase())));
     ffNeed(!duplicate, 'This document number already exists.');
@@ -1150,7 +1176,8 @@ function ffRecord(command, data, state, user, id, today, stamp) {
     const receipt = ffMoney(data.amount, FF_CURRENCIES[doc.currency], 'Settlement amount');
     ffNeed(receipt <= doc.open, 'The settlement exceeds the outstanding amount.');
     const basis = receipt === doc.open ? doc.baseOpen : Math.min(Math.max(doc.baseOpen - 1, 0), ffRoundRatio(doc.baseOpen, receipt, doc.open));
-    const rate = ffRate(state, doc.currency, day);
+    const prior = corrected && state.settlements[corrected.id];
+    const rate = prior?.date === day ? ffRateQuote(prior) : ffRate(state, doc.currency, day);
     const actual = ffConvert(receipt, doc.currency, base, rate);
     ffNeed(actual > 0, 'The settlement rounds to zero. Enter a larger amount.');
     const bank = cash(data.cash);
@@ -1266,6 +1293,99 @@ function ffRecord(command, data, state, user, id, today, stamp) {
   return changes;
 }
 
+function ffEditableEntry(state, user, journal) {
+  const access = ffUserAccess(user);
+  if (user.role !== 'finance' || !access.postEntries || journal.actorId !== user.id ||
+    !ffProjectAllowed(access,journal.projectId) || journal.reversalOf || journal.reversedBy ||
+    journal.date <= state.company.closedThrough) return null;
+
+  const {id,kind,date,reference,memo,projectId} = journal;
+  const currency = journal.exchange?.currency ?? state.company.base;
+  const entry = {date,reference,memo,projectId,currency};
+  const decimal = (amount,code=currency) => (amount / 10 ** FF_CURRENCIES[code]).toFixed(FF_CURRENCIES[code]);
+  const companyCash = line => state.accounts[line.account]?.kind === 'cash';
+  const location = journal.lines.find(companyCash);
+  if (['Income','Payment','Transfer'].includes(kind)) {
+    const incoming = kind === 'Income';
+    const movement = state.custody[id];
+    const leg = journal.cashLegs?.find(row=>incoming ? row.amount > 0 : row.amount < 0);
+    const cash = journal.custody ? FF_STAFF_CASH : leg?.account ??
+      journal.lines.find(line=>companyCash(line) && (incoming ? line.debit : line.credit))?.account;
+    const other = kind === 'Transfer' ? journal.cashLegs?.find(row=>row.amount > 0)?.account ??
+      journal.lines.find(line=>companyCash(line) && line.debit)?.account : journal.lines.find(line=>line.account !== cash)?.account;
+    const amount = movement?.amount ?? (leg ? Math.abs(leg.amount) : location?.original ??
+      (location ? location.debit + location.credit : 0));
+    if (!cash || !other || !amount || journal.custody && !movement) return null;
+    const type = kind === 'Payment' ? 'Expense' : kind;
+    return {action:'cash.post',reverse:journal.custody ? 'custody.reverse' : 'journal.reverse',fields:{...entry,type,cash,other,
+      amount:decimal(amount),expenseType:journal.operatingExpense?.id,expenseTypeDetail:journal.operatingExpense?.detail}};
+  }
+  if (kind === 'Journal') {
+    const original = journal.entryLines ?? journal.lines.filter(line=>!journal.exchange || line.original !== undefined)
+      .map(line=>({target:line.account,side:line.debit ? 'Debit' : 'Credit',original:line.original ?? (line.debit + line.credit)}));
+    const lines = original.map(line=>({account:line.target,side:line.side,amount:decimal(line.original)}));
+    return {action:'journal.post',reverse:'journal.reverse',fields:{...entry,lines}};
+  }
+  if (kind === 'Payroll' && location) {
+    return {action:'payroll.post',reverse:'journal.reverse',fields:{...entry,cash:location.account,
+      gross:decimal(journal.lines.find(line=>line.account==='payroll').debit),
+      deductions:decimal(journal.lines.find(line=>line.account==='payrollDue')?.credit ?? 0)}};
+  }
+  if (journal.conversion && access.exchangeOwnCash) {
+    const {account,fromCurrency,toCurrency,fromAmount,transactionRate} = journal.conversion;
+    return {action:'currency.exchange',reverse:'currency.reverse',fields:{...entry,account,fromCurrency,toCurrency,
+      amount:decimal(fromAmount,fromCurrency),transactionRate:transactionRate ? (transactionRate / 1e8).toFixed(8) : ''}};
+  }
+  const doc = state.documents[journal.documentId];
+  if (!doc || doc.voidedDate || access.visibility !== 'company' && state.journals[doc.id]?.actorId !== user.id) return null;
+  if (kind === 'Invoice' || kind === 'Bill') {
+    if (ffSettlements(state,doc.id).some(payment=>!payment.reversedDate)) return null;
+    const lines = doc.lines.map(line=>({...line,unitPrice:decimal(line.unitPrice,doc.currency),taxRate:(line.taxRate / 100).toFixed(2)}));
+    return {action:'document.post',reverse:'document.void',fields:{...entry,type:doc.type,number:doc.number,due:doc.due,
+      currency:doc.currency,contactId:doc.contactId,partyName:doc.party.name,lines}};
+  }
+  const settlement = state.settlements[id];
+  if (settlement && location && !settlement.reversedDate && ffSettlements(state,doc.id).findLast(payment=>!payment.reversedDate)?.id === id) {
+    return {action:'document.pay',reverse:'document.unpay',fields:{...entry,id:doc.id,cash:location.account,
+      currency:doc.currency,amount:decimal(settlement.amount,doc.currency)},documentNumber:doc.number};
+  }
+  return null;
+}
+
+function ffCorrectEntry(data, state, user, id, today, stamp) {
+  const original = ffEntity(state.journals,data.id,'entry');
+  const editable = ffEditableEntry(state,user,original);
+  ffNeed(editable && ffMayWrite(user,editable.action) && ffMayWrite(user,editable.reverse),
+    'This entry cannot be edited. Choose an active posting you entered in an open period.');
+  ffNeed(!Object.values(state.reconciliations).some(row=>row.lines.some(line=>line.startsWith(original.id + ':'))),
+    'This entry has been reconciled. Record an adjustment in the open period.');
+  const reason = ffText(data.reason,'Edit reason',500,true);
+  ffNeed(reason.length >= 3,'Enter a reason for editing this entry.');
+  ffNeed(data.entry && typeof data.entry === 'object' && !Array.isArray(data.entry),'Enter the corrected posting details.');
+  const {action,reverse,fields} = editable;
+  const offset = id + '-reversal';
+  const reversal = ffRecord(reverse,{id:reverse.startsWith('document.') ? original.documentId : original.id,
+    date:original.date,reference:original.reference,memo:reason,projectId:original.projectId},state,user,offset,today,stamp);
+  const undo = reversal.find(change=>change.table === 'journals' && change.record.id === offset);
+  ffNeed(undo?.record.reversalOf === original.id,'This entry has later activity. Refresh and check the source record.');
+  undo.record.correctionReversal = true;
+  const old = reversal.find(change=>change.table === 'journals' && change.record.id === original.id);
+  old.record.replacedBy = id;
+
+  // Validate the replacement against the rolled-back balances. Commit both
+  // postings and any module changes in the same signed workbook event.
+  const staged = {...state,positions:new Map(state.positions)};
+  for (const table of new Set(reversal.map(change=>change.table))) {
+    staged[table] = Object.assign(Object.create(null),state[table]);
+  }
+  ffApplyChanges(staged,{id:offset,action:reverse,changes:reversal});
+  const replacement = ffRecord(action,{...data.entry,id:fields.id,type:fields.type},staged,user,id,today,stamp,original);
+  const posting = replacement.find(change=>change.table === 'journals' && change.record.id === id);
+  ffNeed(posting,'The correction did not produce a posting.');
+  posting.record.correction = {originalId:original.id,reason};
+  return [...reversal,...replacement];
+}
+
 function ffSettlements(state, id) {
   return Object.values(state.settlements).filter(payment => payment.documentId === id);
 }
@@ -1284,6 +1404,7 @@ const FF_SCOPED_ENTRY_ACTIONS = Object.freeze([
 function ffMayWrite(user, action) {
   if (action === 'currency.exchange' || action === 'currency.reverse') return ffUserAccess(user).exchangeOwnCash;
   if (action === 'journal.review') return ffUserAccess(user).reviewEntries;
+  if (action === 'journal.edit') return user.role === 'finance' && ffUserAccess(user).postEntries;
   if (FF_ADMIN_ACTIONS.includes(action)) return user.role === 'admin';
   const access = ffUserAccess(user);
   return access.postEntries && (access.visibility === 'company' || FF_SCOPED_ENTRY_ACTIONS.includes(action));
@@ -1291,6 +1412,7 @@ function ffMayWrite(user, action) {
 
 function ffJournalReview(state, user, journal, status = 'Unreviewed') {
   if (state.users[journal.actorId]?.role === 'admin') return {reviewable:false,review:'Exempt'};
+  if (journal.replacedBy || journal.correctionReversal) return {reviewable:false,review:'Superseded'};
   const access = ffUserAccess(user);
   const visible = access.visibility === 'company' || (access.visibility === 'projects'
     ? access.projectIds.includes(journal.projectId) : journal.actorId === user.id);
@@ -1314,7 +1436,7 @@ function ffSnapshot(state, user, through = new Date(Date.now()).toISOString().sl
     const review = ffJournalReview(state,user,entry,latest[entry.id]);
     if (readable || review.reviewable) {
       const {id,date,kind,actor} = entry;
-      journalIndex.push({id,date,kind,actor,readable,...review});
+      journalIndex.push({id,date,kind,actor,readable,...review,...(entry.correction ? {editedAt:entry.stamp} : {})});
     }
   }
   const data = {
@@ -1377,7 +1499,8 @@ function ffSnapshot(state, user, through = new Date(Date.now()).toISOString().sl
       stamp:e.stamp, action:e.action, id:e.id, actor:names.get(e.actor) ?? 'Company setup',
       detail:e.action.startsWith('period.') ? e.changes[0].record.periodReason ?? '' :
         e.action.startsWith('user.') ? e.changes[0].record.name :
-        e.action.startsWith('account.') ? ffAccountAudit(e.changes[0].record) : ''
+        e.action.startsWith('account.') ? ffAccountAudit(e.changes[0].record) :
+        e.action === 'journal.edit' ? e.changes.find(change=>change.table === 'journals' && change.record.id === e.id)?.record.correction?.reason ?? '' : ''
     }));
   }
   return data;
@@ -1949,7 +2072,8 @@ function ffSnapshotPage(state,user,day,data) {
   let rows;
   if (key === 'journals') {
     rows = ffSelectJournals(state,user,data);
-    if (typeof data.id === 'string') rows = rows.map(row=>({...row,reviewable:ffJournalReview(state,user,row).reviewable}));
+    if (typeof data.id === 'string') rows = rows.map(row=>({...row,reviewable:ffJournalReview(state,user,row).reviewable,
+      edit:ffEditableEntry(state,user,row)}));
   } else {
     const snapshot = ffSnapshot(state,user,day);
     rows = (child ? snapshot[key]?.[child] : snapshot[key]) ?? [];
@@ -2006,7 +2130,7 @@ function ffReportSummary(state,user,data) {
 const FF_EVENT_TAB = 'FAST Finance Events';
 const FF_JOURNAL_TAB = 'FAST Finance Journal';
 const FF_PROTOCOL = 2;
-const FF_GATEWAY_RELEASE = '2.5.5';
+const FF_GATEWAY_RELEASE = '2.5.6';
 const FF_ONE_HOUR = 60 * 60 * 1000;
 const FF_CODE_COOLDOWN = 60 * 1000;
 const FF_MAIL_PAUSE = 'FF_LOGIN_MAIL_PAUSE';
@@ -2131,9 +2255,7 @@ function ffReadLegacy(config) {
 
 function ffAppend(config, event, state) {
   const journalRows = [];
-  for (const change of event.changes) {
-    if (change.table !== 'journals' || change.record.id !== event.id) continue;
-    const j = change.record;
+  for (const j of ffNewJournals(event)) {
     const base = state.company.base;
     const divisor = 10 ** FF_CURRENCIES[base];
     const description = [j.operatingExpense?.label,j.operatingExpense?.detail,j.memo].filter(Boolean).join(' · ');
@@ -2540,7 +2662,7 @@ function doPost(e) {
   } catch (error) {
     if (error instanceof FinanceError) return ffJson({ok:false,error:error.message});
     console.error('FAST Finance: an internal storage or gateway operation failed.');
-    return ffJson({ok:false, retryable:true, error:'Google Sheets could not complete the request. Check the deployment and try again.'});
+    return ffJson({ok:false, retryable:true, error:'The workspace could not complete the request. Check the deployment and try again.'});
   }
 }
 

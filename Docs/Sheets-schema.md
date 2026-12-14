@@ -1,4 +1,4 @@
-# FAST Finance 2.5.5 workbook schema
+# FAST Finance 2.5.6 workbook schema
 
 The recovered [gateway](../Desktop/Web/Gateway.gs) creates and manages this schema in a spreadsheet bound to its Apps Script project. `prepareFastFinance` creates the event and journal tabs. The first protocol 2 request initializes the signed state tab through `ffUpgradeStorage`. This release stores the ledger in Google Sheets.
 
@@ -36,6 +36,8 @@ This tab is a readable projection of the posted journal lines.
 | K | Description |
 
 The event data retains the underlying journal details. New operating expense payments include a type ID, label, and any custom detail in the journal event. These details also appear in the journal tab’s Description column. Currency amounts use integer minor units for calculations. A manually quoted exchange stores its transaction rate in the conversion record as receiving units per source unit, scaled by 100,000,000.
+
+An entry correction saves the reversal, replacement posting, and any related cash or document changes in one signed event. The original posting and its reviews remain in the history. The replacement starts pending review and links to the original with the edit reason and timestamp. Corrections respect period locks, reconciliation, and the sequence of dependent cash, settlement, and stock activity.
 
 ## FAST Finance State
 

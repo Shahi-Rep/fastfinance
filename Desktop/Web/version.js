@@ -1,1 +1,1 @@
-const FF_APP_VERSION = '2.5.5';
+const FF_APP_VERSION = '2.5.6';

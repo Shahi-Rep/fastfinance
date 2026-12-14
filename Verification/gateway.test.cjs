@@ -56,7 +56,7 @@ test('Unmodified assets match the original installer', () => {
 
 test('The public gateway identifies its release and protocol and rejects an earlier client protocol', () => {
   const gateway = createGateway();
-  assert.deepEqual(gateway.get(), { ok: true, service: 'FAST Finance', version: 2, release: '2.5.5' });
+  assert.deepEqual(gateway.get(), { ok: true, service: 'FAST Finance', version: 2, release: '2.5.6' });
   const reply = gateway.request('status', {}, { version: 1 });
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Update the Windows app and Apps Script gateway together/);
@@ -77,7 +77,7 @@ test('Workspace preparation can be retried after the first saved gzip checkpoint
   assert.equal(gateway.success('initialize', { ...data, setupKey: second }).ready, true);
   const status = gateway.success('status');
   assert.equal(status.ready, true);
-  assert.equal(status.release, '2.5.5');
+  assert.equal(status.release, '2.5.6');
   assert.ok(status.features.includes('transactionExchangeRate'));
   const admin = signedIn(gateway);
   assert.ok(gateway.restoredTypes.length >= 3);
@@ -307,6 +307,82 @@ test('Administrator entries stay visible in the ledger and are exempt from revie
   const record = admin.read('snapshot.page', { dataset: 'journals', revision, id: secondEntry }).rows[0];
   assert.equal(record.reviewable, false);
   assert.equal(admin.request('journal.review', { id: secondEntry, status: 'Reviewed' }).ok, false);
+});
+
+test('Staff corrections are atomic, preserve accounting history, and reenter review once', () => {
+  const email = 'finance@example.test';
+  const {gateway,admin} = workspace({cashCustody:true},[
+    {name:'Finance manager',email,role:'finance',access:{visibility:'own',postEntries:true}},
+    {name:'Other finance manager',email:'other@example.test',role:'finance'},
+  ]);
+  const finance = signedIn(gateway,email);
+  const other = signedIn(gateway,'other@example.test');
+  const income = finance.post('cash.post',cash('Income','100',{cash:'staffCash'})).id;
+  const original = finance.post('cash.post',cash('Expense','10',{cash:'staffCash',memo:'Before correction'})).id;
+  assert.match(admin.request('journal.review',{id:original,status:'Flagged'}).error,/when flagging/);
+  assert.match(admin.request('journal.review',{id:original,status:'Resolved'}).error,/when resolving/);
+  admin.post('journal.review',{id:original,status:'Reviewed'});
+
+  const before = finance.read('snapshot',{});
+  const detail = finance.read('snapshot.page',{dataset:'journals',revision:before.revision,id:original}).rows[0];
+  assert.equal(detail.edit.fields.amount,'10.00');
+  assert.equal(detail.edit.fields.expenseType,'office-supplies');
+  const correction = {id:original,reason:'Corrected receipt total',entry:cash('Expense','12.50',{
+    cash:'staffCash',memo:'Updated transaction',expenseType:'internet',reference:'RE-42'
+  })};
+  assert.match(other.request('journal.edit',correction).error,/cannot be edited/);
+  assert.equal(admin.request('journal.edit',correction).ok,false);
+  assert.match(finance.request('journal.edit',{...correction,reason:''}).error,/Edit reason/);
+  assert.match(finance.request('journal.edit',{...correction,entry:{...correction.entry,amount:'101'}}).error,/not enough cash/);
+  assert.match(finance.request('journal.edit',{...correction,id:income,entry:cash('Income','95',{cash:'staffCash'})}).error,/latest movement/);
+  assert.equal(finance.read('snapshot',{}).revision,before.revision);
+
+  const id = operationId();
+  const options = {token:finance.token,requestId:id};
+  assert.equal(gateway.success('journal.edit',correction,options).id,id);
+  assert.equal(gateway.success('journal.edit',correction,options).repeated,true);
+  assert.equal(finance.request('journal.edit',correction).ok,false);
+  assert.equal(admin.request('journal.review',{id:original,status:'Flagged',memo:'Already superseded'}).ok,false);
+  const now = admin.read('snapshot',{});
+  assert.equal(now.revision,before.revision+1);
+  assert.equal(now.journals.find(row=>row.id===original).replacedBy,id);
+  assert.equal(now.journals.find(row=>row.id===id+'-reversal').reversalOf,original);
+  const updated = now.journals.find(row=>row.id===id);
+  assert.deepEqual(updated.correction,{originalId:original,reason:correction.reason});
+  assert.equal(updated.operatingExpense.id,'internet');
+  assert.equal(updated.reference,'RE-42');
+  assert.equal(now.reviews.find(row=>row.journalId===original).status,'Reviewed');
+  const queue = admin.read('snapshot.page',{dataset:'journalIndex',revision:now.revision}).rows;
+  assert.equal(queue.find(row=>row.id===id).review,'Unreviewed');
+  assert.equal(queue.find(row=>row.id===id).editedAt,updated.stamp);
+  assert.ok(!queue.some(row=>row.id===original || row.id===id+'-reversal'));
+  assert.equal(now.custody.holders.find(row=>row.id===finance.snapshot.user.id).balances.find(row=>row.currency==='USD').amount,8750);
+  assert.equal(admin.read('report.summary',range).result.expenses,1250);
+  assert.equal(admin.read('storage.verify',{}).events,now.revision);
+});
+
+test('Corrected invoices and settlements keep amounts and document numbers consistent', () => {
+  const {gateway,admin} = workspace({modules:['sales','bank'],contactsEnabled:false},[
+    {name:'Finance manager',email:'finance@example.test',role:'finance'},
+  ]);
+  const finance = signedIn(gateway,'finance@example.test');
+  const entry = {type:'Invoice',number:'FF-101',partyName:'Example customer',date:day,due:day,currency:'USD',
+    lines:[{account:'services',description:'Services',quantity:'2',unitPrice:'10'}]};
+  const first = finance.post('document.post',entry).id;
+  const second = finance.post('journal.edit',{id:first,reason:'Update customer name',entry:{...entry,partyName:'Updated customer'}}).id;
+  const latest = finance.post('journal.edit',{id:second,reason:'Update unit price',entry:{...entry,lines:[{...entry.lines[0],unitPrice:'15'}]}}).id;
+  const receipt = {id:latest,date:day,cash:'bank',amount:'10'};
+  const payment = finance.post('document.pay',receipt).id;
+  assert.equal(finance.request('journal.edit',{id:latest,reason:'Try to edit a paid invoice',entry}).ok,false);
+  const edit = finance.post('journal.edit',{id:payment,reason:'Customer paid 12',entry:{...receipt,amount:'12'}}).id;
+  const state = admin.read('snapshot',{});
+  const invoice = state.documents.find(doc=>doc.id===latest);
+  assert.equal(invoice.open,1800);
+  assert.equal(invoice.payments.find(row=>row.id===payment).reversedDate,day);
+  assert.equal(invoice.payments.find(row=>row.id===edit).amount,1200);
+  assert.equal(admin.read('report.summary',range).positions.find(row=>row.account==='bank' && row.currency==='USD').amount,1200);
+  admin.post('reconciliation.post',{account:'bank',through:day,balance:'12',lines:[payment+':0',edit+'-reversal:0',edit+':0']});
+  assert.match(finance.request('journal.edit',{id:edit,reason:'Try after reconciliation',entry:receipt}).error,/reconciled/);
 });
 
 test('Finance manager receipts respect cash custody access, periods, and reversals', () => {

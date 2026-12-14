@@ -19,7 +19,7 @@ const local = {
 const ui = {
   screen:'restoring', page:'home', settingsTab:'company', report:'income',
   login:{...local.get('connection', {})},
-  pref:{theme:'system', accent:'green', glass:true, ...local.get('appearance', {})},
+  pref:{theme:'system', accent:'green', glass:false, ...local.get('appearance', {})},
   workspace:null, wizard:null, snapshot:null, pendingKeys:new Map(),
   filters:{}, connection:{kind:'checking',detail:''}, refreshing:false, inflight:0
 };
@@ -100,7 +100,7 @@ function section(title, text, action = '') {
   return `<header class="section-head"><div><h2>${esc(title)}</h2>${text ? '<p class="muted">' + esc(text) + '</p>' : ''}</div><div class="actions">${action}</div></header>`;
 }
 function empty(title, text, actions = '') {
-  return `<div class="empty"><strong>${esc(title)}</strong><p>${esc(text)}</p>${actions}</div>`;
+  return `<div class="empty"><strong>${esc(title)}</strong>${text ? '<p>'+esc(text)+'</p>' : ''}${actions}</div>`;
 }
 function table(headers, rows) {
   return `<div class="table-scroll"><table><thead><tr>${headers.map(x => '<th scope="col">' + esc(x) + '</th>').join('')}</tr></thead><tbody>${rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join('') + '</tr>').join('')}</tbody></table></div>`;
@@ -189,7 +189,7 @@ function setConnection(kind, detail = '') {
   const badge = root.querySelector('[data-connection]');
   if (!badge) return;
   badge.dataset.connection = kind;
-  badge.title = ui.connection.detail || 'Google Sheets connection';
+  badge.title = ui.connection.detail || 'Workspace connection';
   badge.textContent = CONNECTION_LABELS[kind];
 }
 
@@ -385,7 +385,7 @@ function showDialog(title, body, options = {}) {
 }
 
 function renderStart() {
-  const header = `<header class="start-top">${brand()}<div class="actions">${button('Theme','appearance',{kind:'quiet',icon:'theme'})}${button('Setup guide','guide',{kind:'quiet',icon:'help'})}</div></header>`;
+  const header = `<header class="start-top"><div class="actions">${button('Theme','appearance',{kind:'quiet',icon:'theme'})}${button('Setup guide','guide',{kind:'quiet',icon:'help'})}</div></header>`;
   if (ui.screen === 'restoring') {
     root.innerHTML = ui.launchError ? `<section class="startup-screen"><div class="startup-card">
       <span class="brand-mark" aria-hidden="true"></span><h1>Workspace unavailable</h1>${alert(ui.launchError,'error')}
@@ -408,9 +408,8 @@ function renderStart() {
   root.innerHTML = `<div class="start auth-start">${header}<div class="start-inner">
     <section class="start-card" aria-label="${title}"><div class="cover"><div>
       <span class="brand-mark" aria-hidden="true"></span><h1>Your finance workspace</h1>
-      <p>Record transactions, manage incoming and outgoing payments, and review your books.</p>
-    </div><div class="cover-art" aria-hidden="true"><div><i style="--h:26%"></i><i style="--h:42%"></i><i style="--h:34%"></i><i style="--h:53%"></i><i style="--h:50%"></i><i style="--h:70%"></i><i style="--h:61%"></i><i style="--h:83%"></i><i style="--h:94%"></i></div></div>
-    <p>Company data stays in your private Google Sheet.</p></div>
+      <p>Record transactions, manage incoming and outgoing payments, and review your financial flow.</p>
+    </div></div>
     <div class="start-main">${body}</div></section></div></div>`;
   if (signIn) {
     formHandler(root.querySelector('form'), signInSubmit);
@@ -421,7 +420,7 @@ function renderStart() {
 function signInForm() {
   const login = ui.login;
   const canVerify = login.challenge && !login.sending;
-  return `<h2>Sign in</h2><p class="muted">${login.codePage ? 'Enter the most recent sign-in code from your email.' : 'Use the workspace URL and email address your administrator assigned.'}</p>
+  return `<h2>Sign in</h2>${login.codePage ? '' : '<p class="muted">Use the workspace URL and email address your administrator assigned.</p>'}
     ${login.codePage ? loginCodeStatus(login) : alert(login.message)}
     <form class="flow"><div data-form-error></div>
     ${login.codePage
@@ -430,10 +429,10 @@ function signInForm() {
       : field('Workspace URL',input('endpoint',login.endpoint,{required:true,max:300,placeholder:'https://script.google.com/macros/s/…/exec'})) +
         field('Your email',input('email',login.email,{type:'email',required:true,max:160,autocomplete:'email'}))}
     ${login.codePage ? checkbox('remember','yes','Remember me on this computer',
-      'Skip email codes on this Windows account for up to 30 days. Use this on a personal or trusted PC.',login.remember,!canVerify) : ''}
+      'Skip codes for up to 30 days on a trusted PC.',login.remember,!canVerify) : ''}
     <div class="actions sign-in-actions"><button class="btn primary" type="submit" ${login.codePage && !canVerify ? 'disabled' : ''}>Sign in</button>
     ${login.codePage ? `<div class="resend-group">${button('Send again','start.resend',{disabled:true})}
-      <span class="sub resend-timer" data-resend-time></span></div>
+      <span class="sub resend-timer" data-resend-time hidden></span></div>
       <button class="btn quiet change-email" type="button" data-action="start.recode">Change email</button>` :
       button('Back','start.welcome',{kind:'quiet',icon:'back'})}</div></form>`;
 }
@@ -455,7 +454,8 @@ function updateResendCountdown() {
   const seconds = Math.max(0,Math.ceil(((retryAt ?? 0) - Date.now()) / 1000));
   resend.disabled = sending || seconds > 0;
   const timer = root.querySelector('[data-resend-time]');
-  const text = sending ? 'Sending…' : retryAt ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
+  const text = sending ? 'Sending…' : seconds > 0 ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
+  timer.hidden = !text;
   if (timer.textContent !== text) timer.textContent = text;
 }
 
@@ -736,7 +736,7 @@ function openAppearance() {
   const form = showDialog('Appearance', `<div class="form-grid">
     ${field('Theme',select('theme',[['system','Match Windows'],['light','Light'],['dark','Dark']],ui.pref.theme))}
     ${field('Accent color',select('accent',[['green','Evergreen'],['blue','Harbor blue'],['violet','Iris']],ui.pref.accent))}
-    <div class="full">${checkbox('glass','yes','Translucency and blur','Uses the Windows backdrop where supported.',ui.pref.glass)}</div></div>`, {
+    <div class="full">${checkbox('glass','yes','Transparent windows','',ui.pref.glass)}</div></div>`, {
     submit:'Save appearance',onSubmit:async current => {
       const data = values(current);
       ui.pref = {theme:data.theme,accent:data.accent,glass:data.glass === 'yes'};
@@ -765,12 +765,11 @@ async function signOut(keepRemembered) {
   if (!session || session.signingOut) return;
   session.signingOut = true;
   try {
-    const {revoked,remembered} = await native('signOut',{
+    const {revoked} = await native('signOut',{
       endpoint:session.endpoint,token:session.token,userId:session.userId,keepRemembered
     });
     if (ui.workspace !== session) return;
-    const notice = !revoked ? 'Signed out on this PC. The gateway could not confirm remote sign-out.' :
-      remembered ? 'This PC remembers your account. Select Sign in to return.' : '';
+    const notice = revoked ? '' : 'Signed out on this PC. The gateway could not confirm remote sign-out.';
     clearSession(notice);
   } finally {
     session.signingOut = false;

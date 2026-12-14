@@ -1,22 +1,34 @@
 'use strict';
 
 function modalPost(title, content, options) {
-  return showDialog(title,content,{
-    wide:options.wide,subtitle:options.subtitle,submit:options.submit ?? 'Save',extra:options.extra,danger:options.danger,
+  const edit = options.edit;
+  return showDialog(edit ? 'Edit '+edit.kind.toLowerCase() : title,content+(edit ? editReasonField() : ''),{
+    wide:options.wide,subtitle:options.subtitle,submit:edit ? 'Save changes' : options.submit ?? 'Save',extra:options.extra,danger:options.danger,
     onSubmit:async form => {
       const data = options.read ? options.read(form) : values(form);
-      await write(options.action,data);
-      options.afterSave?.(data);
-      toast(options.success ?? 'Saved to Google Sheets.');
+      if (edit) await saveEntryEdit(edit,form,data);
+      else {
+        await write(options.action,data);
+        options.afterSave?.(data);
+        toast(options.success ?? 'Saved.');
+      }
     }
   });
 }
 const grid = content => '<div class="form-grid">' + content + '</div>';
 const textarea = (name,value='',max=500) => `<textarea name="${esc(name)}" maxlength="${max}">${esc(value)}</textarea>`;
-const reference = (required=false) => field('Reference',input('reference','',{max:80,required,placeholder:required ? '' : 'Optional'}));
-const description = (label='Description',required=false) =>
-  field(label,`<textarea name="memo" maxlength="500" ${required ? 'required' : ''}></textarea>`,{className:'full'});
+const reference = (required=false,value='') => field('Reference',input('reference',value,{max:80,required,placeholder:required ? '' : 'Optional'}));
+const description = (label='Description',required=false,value='') =>
+  field(label,`<textarea name="memo" maxlength="500" ${required ? 'required' : ''}>${esc(value)}</textarea>`,{className:'full'});
 const postingDate = (day=today()) => field('Posting date',dateInput('date',day,'max="'+esc(today())+'"'));
+const editReasonField = () => field('Reason for editing','<textarea name="editReason" maxlength="500" required></textarea>');
+async function saveEntryEdit(edit, form, changes) {
+  const reason = form.elements.editReason.value.trim();
+  if (reason.length < 3) throw new Error('Enter a reason for editing this entry.');
+  const {editReason, ...entry} = changes;
+  await write('journal.edit',{id:edit.id,reason,entry});
+  toast('Changes saved and sent for review.');
+}
 const chartOptions = filter => (ui.snapshot.accounts ?? []).filter(a=>ffAccountEnabled(a) && filter(a)).map(a=>[a.id,a.code+' · '+a.name]);
 const cashAccounts = () => chartOptions(a=>a.kind==='cash' && ffCompanyCashAllowed(ui.snapshot.user,ui.snapshot.company,a.id));
 const canPostStaffCash = () => ui.snapshot.custody?.enabled && ui.snapshot.custody.postingEnabled !== false;
@@ -26,9 +38,9 @@ function accountSelect(name, accounts, initial, required = true) {
     selected,required ? 'required' : '');
 }
 const baseCode = () => ui.snapshot.company.base;
-function entryCurrencyField() {
+function entryCurrencyField(currency=baseCode()) {
   return feature('entryCurrencies')
-    ? field('Currency',select('currency',ui.snapshot.company.currencies,baseCode())) : '';
+    ? field('Currency',select('currency',ui.snapshot.company.currencies,currency)) : '';
 }
 function entryRateNotice() {
   return feature('entryCurrencies') ? '<p class="help full" data-entry-rate hidden></p>' : '';
@@ -61,11 +73,11 @@ function formatRate(rate) {
 function formatPostedRate(rate) {
   return formatRate(ffRatePerBase(typeof rate === 'number' ? {rate} : rate));
 }
-const cashField = (name='cash',caption='Cash or bank account') => field(caption,accountSelect(name,cashAccounts(),'bank'));
+const cashField = (name='cash',caption='Cash or bank account',initial='bank') => field(caption,accountSelect(name,cashAccounts(),initial));
 const projectField = (value='') => enabled('projects') && ui.snapshot.projects?.length ?
   field('Project',select('projectId',[['','No project'],...ui.snapshot.projects.map(p=>[p.id,p.code+' · '+p.name])],value)) : '';
 const docFor = id => ui.snapshot.documents?.find(d=>d.id===id);
-const journalFor = id => ui.snapshot.journals.find(j=>j.id===id);
+const journalFor = id => ui.snapshot.journals?.find(j=>j.id===id);
 
 function switchDialog(action) {
   if (!dialog.open) { action(); return; }
@@ -91,8 +103,9 @@ function chooseEntry() {
     </div></div>`);
 }
 
-function postCash(type) {
-  if (type === 'Transfer') { postTransfer(); return; }
+function postCash(type, edit) {
+  if (type === 'Transfer') { postTransfer(edit); return; }
+  const initial = edit?.edit.fields ?? {};
   const choices = chartOptions(a => type==='Income'
     ? (a.id !== 'sales' || ffSellsProducts(ui.snapshot.company)) && (a.type==='Revenue' || a.type==='Equity' || a.type==='Liability' && a.kind!=='control')
     : a.kind==='' && ['Expense','Liability','Asset','Equity'].includes(a.type));
@@ -102,22 +115,22 @@ function postCash(type) {
   const updateGateway = 'Update the deployed Apps Script and reopen FAST Finance to choose an operating expense type.';
   const expenseField = type === 'Expense' ? `<div class="full flow" data-operating-expense hidden>
     ${expenseTypes.length ? field('Operating expense type',select('expenseType',
-      [['','Select an expense type'],...expenseTypes.map(row=>[row.id,row.label])],'','disabled')) +
+      [['','Select an expense type'],...expenseTypes.map(row=>[row.id,row.label])],initial.expenseType ?? '','disabled')) +
       `<div data-expense-detail hidden>
-        ${field('Specify the expense type',input('expenseTypeDetail','',{max:120,attributes:'disabled'}))}
+        ${field('Specify the expense type',input('expenseTypeDetail',initial.expenseTypeDetail,{max:120,attributes:'disabled'}))}
       </div>` : '<p class="help">'+esc(updateGateway)+'</p>'}
   </div>` : '';
   const currencyNotice = !feature('entryCurrencies') && ui.snapshot.company.currencies?.length > 1
     ? '<p class="help full">Update the deployed Apps Script to choose other currencies for new entries.</p>' : '';
   const form = modalPost(type==='Income' ? 'Record income' : 'Record payment',grid(
-    postingDate() + entryCurrencyField() +
-    field('Amount · '+baseCode(),amountInput('amount')).replace('<span>', '<span data-entry-amount>') +
+    postingDate(initial.date) + entryCurrencyField(initial.currency) +
+    field('Amount · '+baseCode(),amountInput('amount',initial.amount)).replace('<span>', '<span data-entry-amount>') +
     field(type==='Income' ? 'Deposit to' : 'Pay from',
-      accountSelect('cash',locations,staffCash ? FF_STAFF_CASH : 'bank')) +
+      accountSelect('cash',locations,initial.cash ?? (staffCash ? FF_STAFF_CASH : 'bank'))) +
     field(type==='Income' ? 'Income or offset account' : 'Expense or offset account',
-      accountSelect('other',choices,type==='Income' ? 'services' : 'opex')) +
-    expenseField + reference() + projectField() + entryRateNotice() + currencyNotice + description()
-  ),{action:'cash.post',read:form=>{
+      accountSelect('other',choices,initial.other ?? (type==='Income' ? 'services' : 'opex'))) +
+    expenseField + reference(false,initial.reference) + projectField(initial.projectId) + entryRateNotice() + currencyNotice + description('Description',false,initial.memo)
+  ),{action:'cash.post',edit,read:form=>{
     const data = values(form);
     if (type === 'Expense' && data.other === 'opex' && !expenseTypes.length) throw new Error(updateGateway);
     return {...data,type};
@@ -162,24 +175,26 @@ function transferLocations() {
   return {sources,targets};
 }
 
-function postTransfer() {
+function postTransfer(edit) {
   const {sources,targets} = transferLocations();
-  const choices = sources.map(row=>[row.id,row.name]);
-  const form = showDialog('Transfer funds',grid(postingDate() + entryCurrencyField() +
-    field('From account',accountSelect('cash',choices,'bank')) +
+  const initial = edit?.edit.fields ?? {};
+  const choices = sources.filter(row=>!edit || !row.person).map(row=>[row.id,row.name]);
+  const form = showDialog(edit ? 'Edit transfer' : 'Transfer funds',grid(postingDate(initial.date) + entryCurrencyField(initial.currency) +
+    field('From account',accountSelect('cash',choices,initial.cash ?? 'bank')) +
     field('To account',select('other',[['','Select destination account']],'','required')) +
-    field('Amount · '+baseCode(),amountInput('amount')).replace('<span>','<span data-entry-amount>') +
-    reference() + projectField() + entryRateNotice() + description()),
-    {submit:'Post transfer',onSubmit:async current=>{
+    field('Amount · '+baseCode(),amountInput('amount',initial.amount)).replace('<span>','<span data-entry-amount>') +
+    reference(false,initial.reference) + projectField(initial.projectId) + entryRateNotice() + description('Description',false,initial.memo))+
+    (edit ? editReasonField() : ''),{submit:edit ? 'Save changes' : 'Post transfer',onSubmit:async current=>{
       const data=values(current);
       const source=sources.find(row=>row.id===data.cash);
       const target=targets(source).find(row=>row.id===data.other);
       if (!source || !target) throw new Error('Choose eligible source and destination cash accounts.');
+      if (edit) { await saveEntryEdit(edit,current,data); return; }
       if (source.person && target.person) await write('custody.move',{...data,type:'Handoff',person:target.person});
       else if (source.person) await write('custody.move',{...data,type:'Return',person:source.person,cash:target.id});
       else if (target.person) await write('custody.move',{...data,type:'Allocate',person:target.person,cash:source.id});
       else await write('cash.post',{...data,type:'Transfer'});
-      toast('Transfer saved to Google Sheets.');
+      toast('Transfer saved.');
     }});
   const {cash,other,reference:ref} = form.elements;
   const source = () => sources.find(row=>row.id===cash.value);
@@ -198,6 +213,7 @@ function postTransfer() {
   cash.addEventListener('change',setDestinations);
   other.addEventListener('change',updateReference);
   setDestinations();
+  if (initial.other) other.value = initial.other;
   describeEntryCurrency(form);
 }
 
@@ -228,22 +244,23 @@ function lineData(form) {
     Object.fromEntries([...row.querySelectorAll('[name]')].map(input=>[input.name,input.value])));
 }
 
-function postJournal(opening = false) {
+function postJournal(opening = false, edit) {
+  const initial = edit?.edit.fields ?? {};
   const accounts = chartOptions(a=>ffManualAccount(a) && (a.kind!=='cash' || ffCompanyCashAllowed(ui.snapshot.user,ui.snapshot.company,a.id)));
-  const body = grid((opening ? field('Start of the books',input('openingDate',ui.snapshot.company.booksStart,{readonly:true})) : postingDate()) +
-    entryCurrencyField() + reference() + projectField() + entryRateNotice() + description()) +
+  const body = grid((opening ? field('Start of the books',input('openingDate',ui.snapshot.company.booksStart,{readonly:true})) : postingDate(initial.date)) +
+    entryCurrencyField(initial.currency) + reference(false,initial.reference) + projectField(initial.projectId) + entryRateNotice() + description('Description',false,initial.memo)) +
     `<div><h3>Debit and credit lines</h3><p class="sub">Enter line amounts in the selected currency. Match the totals on both sides.</p>
     <div data-lines></div><button class="btn small" type="button" data-add-line>Add line</button></div>`;
   const form = modalPost(opening ? 'Post opening balances' : 'Post journal entry',body,{
-    wide:true,submit:'Post balanced journal',action:opening ? 'opening.post' : 'journal.post',
+    wide:true,edit,submit:'Post balanced journal',action:opening ? 'opening.post' : 'journal.post',
     subtitle:opening ? 'Record beginning balances against opening equity or other accounts in a balanced journal.' : '',
     read:f=>({...values(f),lines:lineData(f)})
   });
   lineRows(form, defaults => `<div class="row-wrap" data-entry-row>
     ${field('Account',accountSelect('account',accounts,defaults.account),{className:'grow'})}
     ${field('Side',select('side',['Debit','Credit'],defaults.side ?? 'Debit'))}
-    ${field('Amount',amountInput('amount'))}${removeLine()}</div>`,2,30,
-    [{side:'Debit',account:'bank'},{side:'Credit',account:opening?'opening':'opex'}]);
+    ${field('Amount',amountInput('amount',defaults.amount))}${removeLine()}</div>`,2,30,
+    initial.lines ?? [{side:'Debit',account:'bank'},{side:'Credit',account:opening?'opening':'opex'}]);
   describeEntryCurrency(form);
 }
 
@@ -317,40 +334,79 @@ function reviewableJournal(id) {
   return journalFor(id)?.reviewable ?? ui.snapshot.journalIndex.find(entry=>entry.id===id)?.reviewable ?? false;
 }
 
-function journalDetails(id) {
-  const j=journalFor(id);
-  if (!j) throw new Error('This entry is unavailable.');
+function journalDetailContent(j) {
   const note=journalDescription(j);
-  const project=ui.snapshot.projects.find(p=>p.id===j.projectId);
-  const rows=ui.snapshot.reviews.filter(row=>row.journalId===id).reverse();
-  const reverse=['Income','Payment','Transfer','Journal','Opening balance','Payroll','Currency valuation'].includes(j.kind) && !j.custody && !j.reversedBy && canEnter();
+  const project=ui.snapshot.projects?.find(p=>p.id===j.projectId);
   const transactionRate = j.conversion && exchangeRateText(j.conversion);
   const foreign = j.exchange && j.exchange.currency !== baseCode() ? j.exchange : null;
   const columns = ['Account', 'Debit ('+baseCode()+')','Credit ('+baseCode()+')'];
   if (j.conversion) columns.push('Original amount');
   else if (foreign) columns.push('Original ('+foreign.currency+')');
-  showDialog(j.kind,`<div class="flow">
+  const editedAt = j.correction && new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',
+    timeZone:ui.snapshot.company.timeZone || 'UTC'}).format(new Date(j.stamp));
+  return `<div class="flow">
     <div class="actions">${tag(humanDate(j.date))}${tag('Entered by '+j.actor)}${project ? tag(project.name) : ''}
-      ${j.reversedBy ? tag('Reversed','warn') : ''}${j.reversalOf ? tag('Reversal') : ''}</div>
+      ${j.replacedBy ? tag('Superseded','warn') : j.reversedBy ? tag('Reversed','warn') : ''}
+      ${j.reversalOf ? tag('Reversal') : ''}${editedAt ? tag('Edited '+editedAt,'warn') : ''}</div>
+    ${j.correction ? '<p><strong>Reason for editing</strong><br>'+esc(j.correction.reason)+'</p>' : ''}
     ${j.reference ? '<strong>'+esc(j.reference)+'</strong>' : ''}${note ? '<p>'+esc(note)+'</p>' : ''}
     ${j.conversion ? '<p class="help">'+esc(exchangeAmounts(j.conversion,!!j.reversalOf).map(amount=>money(amount.number,amount.currency)).join(' → '))+'</p>' : ''}
     ${transactionRate ? '<p class="help">'+esc('Exchange rate · '+transactionRate)+'</p>' : ''}
     ${foreign ? '<p class="help">' + esc('Posted rate 1 '+baseCode()+' = '+formatPostedRate(foreign)+' '+foreign.currency) + '</p>' : ''}
     ${table(columns,j.lines.map(l=>[esc(accountName(l.account)),cellMoney(l.debit),cellMoney(l.credit),
-      ...(j.conversion || foreign ? [l.original === undefined ? '—' : cellMoney(l.original,l.currency ?? foreign?.currency)] : [])]))}
-    ${rows.length ? '<h3>Review history</h3>'+table(['Status','User','Date','Note'],rows.map(r=>[
+      ...(j.conversion || foreign ? [l.original === undefined ? '—' : cellMoney(l.original,l.currency ?? foreign?.currency)] : [])]))}</div>`;
+}
+
+function reviewHistory(id) {
+  const rows=ui.snapshot.reviews?.filter(row=>row.journalId===id).reverse() ?? [];
+  return rows.length ? '<h3>Review history</h3>'+table(['Status','User','Date','Note'],rows.map(r=>[
       statusTag(r.status),esc(r.author),humanDate(r.stamp),esc(r.memo || '—')
-    ])) : ''}</div>`,{wide:true,extra:
+    ])) : '';
+}
+
+function journalDetails(id) {
+  const j=journalFor(id);
+  if (!j) throw new Error('This entry is unavailable.');
+  const reverse=['Income','Payment','Transfer','Journal','Opening balance','Payroll','Currency valuation'].includes(j.kind) &&
+    !j.custody && !j.reversedBy && !j.reversalOf && canEnter();
+  showDialog(j.kind,journalDetailContent(j)+reviewHistory(id),{wide:true,extra:
     (j.documentId && docFor(j.documentId) ? button('View document','document.details',{value:j.documentId}) : '') +
+    (j.edit && feature('entryCorrections') ? button('Edit','journal.edit',{value:id,icon:'edit',kind:'primary'}) : '') +
+    (j.correction ? button('Previous posting','journal.details',{value:j.correction.originalId}) : '') +
     (reviewableJournal(id) ? button('Review','journal.review',{value:id}) : '') +
     (reverse ? button('Reverse','journal.reverse',{value:id,kind:'danger'}) : '')});
 }
 function journalReview(id) {
   if (!reviewableJournal(id)) throw new Error('This entry is outside your review access.');
-  const entry=journalFor(id) ?? ui.snapshot.journalIndex.find(j=>j.id===id);
-  modalPost('Review '+entry.kind,grid(field('Review status',select('status',['Reviewed','Flagged','Resolved'],'Reviewed'))+
-    description('Review notes (required for a flag)')),{action:'journal.review',read:form=>({...values(form),id}),submit:'Save review',
-    subtitle:'Posted '+humanDate(entry.date)+' by '+entry.actor});
+  const journal=journalFor(id);
+  const entry=journal ?? ui.snapshot.journalIndex.find(j=>j.id===id);
+  const details=journal ? journalDetailContent(journal) : `<div class="actions">${tag(humanDate(entry.date))}${tag('Entered by '+entry.actor)}</div>`;
+  modalPost('Review '+entry.kind,details+reviewHistory(id)+grid(
+    field('Review status',select('status',[['','Pending review'],['Reviewed','Approved'],['Flagged','Flagged'],['Resolved','Resolved']],''))+
+    field('Review notes',textarea('memo'),{className:'full',help:'Required when flagging or resolving.'})),{
+    wide:true,action:'journal.review',submit:'Save review',read:form=>{
+      const data=values(form);
+      if (!data.status) throw new Error('Choose a review status.');
+      if (data.status !== 'Reviewed' && data.memo.trim().length < 3) {
+        throw new Error(data.status === 'Flagged' ? 'Add a reason when flagging an entry.' : 'Add a reason when resolving an entry.');
+      }
+      return {...data,id};
+    }
+  });
+}
+function editJournal(id) {
+  const j = journalFor(id);
+  if (!j?.edit || !feature('entryCorrections')) throw new Error('This entry cannot be edited.');
+  const {action,fields} = j.edit;
+  const forms = {
+    'cash.post':()=>postCash(fields.type,j),
+    'journal.post':()=>postJournal(false,j),
+    'payroll.post':()=>postPayroll(j),
+    'currency.exchange':()=>currencyExchangeForm(j),
+    'document.post':()=>addDocument(fields.type,j),
+    'document.pay':()=>settleDocument(fields.id,j)
+  };
+  forms[action]();
 }
 function journalReverse(id) {
   const row=journalFor(id);
@@ -373,7 +429,8 @@ function contactForm(id) {
     field('Billing address',textarea('address',current.address,250),{className:'full'})
   ),{action:'contact.save',read:form=>({...values(form),id:id ?? ''})});
 }
-function addDocument(type) {
+function addDocument(type, edit) {
+  const initial = edit?.edit.fields ?? {};
   const invoice=type==='Invoice';
   const useDirectory = ui.snapshot.company.contactsEnabled !== false;
   const partyType = invoice ? 'Customer' : 'Supplier';
@@ -388,24 +445,25 @@ function addDocument(type) {
   const accounts=chartOptions(a=>a.type===(invoice?'Revenue':'Expense') && a.kind==='');
   const tax=enabled('tax');
   const content=grid(
-    field('Document number',input('number','',{required:true,max:40}))+
-    (useDirectory ? field(partyType,select('contactId',contacts.map(c=>[c.id,c.name]),null,'required')) :
-      field(partyType+' name',input('partyName','',{required:true,max:120})))+
-    field('Document date',dateInput('date'))+field('Due date',dateInput('due',utcDays(today(),30)))+
-    field('Currency',select('currency',ui.snapshot.company.currencies,baseCode()))+projectField()+description('Notes for this document')
+    field('Document number',input('number',initial.number,{required:true,max:40}))+
+    (useDirectory ? field(partyType,select('contactId',contacts.map(c=>[c.id,c.name]),initial.contactId ?? null,'required')) :
+      field(partyType+' name',input('partyName',initial.partyName,{required:true,max:120})))+
+    field('Document date',dateInput('date',initial.date))+field('Due date',dateInput('due',initial.due ?? utcDays(today(),30)))+
+    field('Currency',select('currency',ui.snapshot.company.currencies,initial.currency ?? baseCode()))+
+    projectField(initial.projectId)+description('Notes for this document',false,initial.memo)
   )+`<div><h3>Line items</h3><p class="sub">${products.length ? 'Choose a stock item or enter a non-stock line.' : 'Enter the quantity and unit price for each description.'}</p>
   <div data-lines></div><button type="button" data-add-line class="btn small">Add item</button></div>`;
   const form=modalPost(invoice?'New sales invoice':'New supplier bill',content,{
-    action:'document.post',wide:true,submit:invoice?'Post invoice':'Post bill',
+    action:'document.post',edit,wide:true,submit:invoice?'Post invoice':'Post bill',
     read:f=>({...values(f),type,lines:lineData(f)})
   });
-  lineRows(form,()=>`<div class="row-wrap line-items" data-entry-row>
-    ${products.length ? field('Stock item',select('productId',[['','Non-stock'],...products],'', 'data-stock-item'),{className:'grow'}) : ''}
-    ${field('Description',input('description','',{required:!products.length,max:200}),{className:'grow'})}
-    ${field('Account',accountSelect('account',accounts,invoice?'services':'opex'),{className:'grow line-account'})}
-    ${field('Quantity',input('quantity','1',{required:true,attributes:'inputmode="numeric"'}),{className:'compact'})}
-    ${field('Unit price',amountInput('unitPrice'),{className:'compact'})}
-    ${tax ? field('Tax %',amountInput('taxRate','0'),{className:'compact'}) : ''}${removeLine()}</div>`,1,20,[{}]);
+  lineRows(form,line=>`<div class="row-wrap line-items" data-entry-row>
+    ${products.length ? field('Stock item',select('productId',[['','Non-stock'],...products],line.productId ?? '', 'data-stock-item'),{className:'grow'}) : ''}
+    ${field('Description',input('description',line.description,{required:!products.length,max:200}),{className:'grow'})}
+    ${field('Account',accountSelect('account',accounts,line.account ?? (invoice?'services':'opex')),{className:'grow line-account'})}
+    ${field('Quantity',input('quantity',line.quantity ?? '1',{required:true,attributes:'inputmode="numeric"'}),{className:'compact'})}
+    ${field('Unit price',amountInput('unitPrice',line.unitPrice),{className:'compact'})}
+    ${tax ? field('Tax %',amountInput('taxRate',line.taxRate ?? '0'),{className:'compact'}) : ''}${removeLine()}</div>`,1,20,initial.lines ?? [{}]);
   form.addEventListener('change',event=>{
     if (!event.target.matches('[data-stock-item]')) return;
     const row=event.target.closest('[data-entry-row]');
@@ -413,6 +471,7 @@ function addDocument(type) {
     row.querySelector('[name=account]').disabled=!!event.target.value;
     row.querySelector('[name=description]').required=!event.target.value;
   });
+  for (const item of form.querySelectorAll('[data-stock-item]')) item.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
 function invoiceMarkup(d) {
@@ -455,11 +514,16 @@ function documentDetails(id) {
     dialog.classList.add('printing');
   }
 }
-function settleDocument(id) {
+function settleDocument(id, edit) {
   const doc=docFor(id);
-  modalPost(doc.type==='Invoice'?'Apply customer receipt':'Record supplier payment',grid(
-    postingDate()+cashField()+field('Amount · '+doc.currency,amountInput('amount',decimal(doc.open,doc.currency)))+reference()+description()
-  ),{action:'document.pay',read:form=>({...values(form),id}),submit:'Post settlement',subtitle:doc.number+' · '+doc.party.name});
+  const initial=edit?.edit.fields ?? {};
+  const currency=initial.currency ?? doc.currency;
+  const amount=initial.amount ?? decimal(doc.open,currency);
+  modalPost(edit ? edit.kind : doc.type==='Invoice'?'Apply customer receipt':'Record supplier payment',grid(
+    postingDate(initial.date)+cashField('cash','Cash or bank account',initial.cash)+field('Amount · '+currency,amountInput('amount',amount))+
+    reference(false,initial.reference)+description('Description',false,initial.memo)
+  ),{action:'document.pay',edit,read:form=>({...values(form),id}),submit:'Post settlement',
+    subtitle:edit?.edit.documentNumber ?? doc.number+' · '+doc.party.name});
 }
 function voidDocument(id,undoPayment=false) {
   const doc=docFor(id);
@@ -596,11 +660,12 @@ function assetChange(id,dispose) {
   ),{action:'asset.depreciate',submit:'Post depreciation',subtitle:asset.name+' · catches up any unposted depreciation through the selected month.',
     read:f=>{const data=values(f);return {id,date:ffMonthEnd(data.month),reference:data.reference};}});
 }
-function postPayroll() {
-  modalPost('Record payroll journal',grid(postingDate()+reference(true)+
-    field('Gross pay · '+baseCode(),amountInput('gross'))+field('Withheld deductions · '+baseCode(),amountInput('deductions','0'))+
-    cashField('cash','Pay net amounts from')+projectField()+description('Payroll note')),{
-    action:'payroll.post',submit:'Post payroll journal',subtitle:'Enter the aggregate figures from your payroll calculation.'});
+function postPayroll(edit) {
+  const initial = edit?.edit.fields ?? {};
+  modalPost('Record payroll journal',grid(postingDate(initial.date)+reference(true,initial.reference)+
+    field('Gross pay · '+baseCode(),amountInput('gross',initial.gross))+field('Withheld deductions · '+baseCode(),amountInput('deductions',initial.deductions ?? '0'))+
+    cashField('cash','Pay net amounts from',initial.cash)+projectField(initial.projectId)+description('Payroll note',false,initial.memo)),{
+    action:'payroll.post',edit,submit:'Post payroll journal',subtitle:'Enter the aggregate figures from your payroll calculation.'});
 }
 function userForm(id) {
   const s=ui.snapshot;
@@ -899,7 +964,7 @@ async function workflow(action,value) {
   if (ui.snapshot.datasets && action==='reconcile') {
     ui.snapshot.journals = await workspaceRows({dataset:'journals',account:value});
   }
-  if (ui.snapshot.datasets && action==='journal.details') {
+  if (ui.snapshot.datasets && ['journal.details','journal.review'].includes(action)) {
     const [entry,reviews] = await Promise.all([workspaceRows({dataset:'journals',id:value}),workspaceRows({dataset:'reviews',id:value})]);
     if (entry[0]) ui.snapshot.journals = [...(ui.snapshot.journals ?? []).filter(journal=>journal.id!==value),entry[0]];
     ui.snapshot.reviews=reviews;
@@ -910,7 +975,7 @@ async function workflow(action,value) {
     'custody.move':()=>custodyMove(value),'custody.reverse':()=>custodyReverse(value),
     accounts:chartAccounts,'account.add':accountForm,'account.manage':()=>chartAccounts(true),'account.edit':()=>editAccount(value),
     'cash.post':()=>postCash(value),'journal.post':()=>postJournal(),
-    opening:()=>postJournal(true),'journal.details':()=>journalDetails(value),'journal.review':()=>journalReview(value),
+    opening:()=>postJournal(true),'journal.details':()=>journalDetails(value),'journal.review':()=>journalReview(value),'journal.edit':()=>editJournal(value),
     'journal.reverse':()=>journalReverse(value),contact:()=>contactForm(value),document:()=>addDocument(value),
     'document.details':()=>documentDetails(value),'document.pay':()=>settleDocument(value),'document.void':()=>voidDocument(value),
     'document.unpay':()=>voidDocument(value,true),product:productForm,'stock.adjust':()=>adjustStock(value), 'stock.build':buildStock,

@@ -43,7 +43,6 @@ function incomeExpenseReport({from,through,project}) {
     financeManagerReceipts(s.custody?.activities ?? [],{from,through,project});
   return {
     heading:'Income & expenses',
-    summary:'Cash received by finance managers and posted expenses for the selected dates.',
     scope:s.seeFinancials ? 'Company books' : 'Own entries and cash activity',
     exportName:'fast-finance-income-expenses.csv',
     sections:[

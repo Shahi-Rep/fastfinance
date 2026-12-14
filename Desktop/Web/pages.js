@@ -54,14 +54,14 @@ function renderWorkspace() {
     budgets:budgetsPage,assets:assetsPage,payroll:payrollPage,review:reviewPage,settings:settingsPage};
   const heading = pageLabel(ui.page);
   const view = ui.workspaceView;
-  const outlet = view?.loading ? pageHead(heading) + '<div class="panel" role="status">Loading from Google Sheets…</div>' :
+  const outlet = view?.loading ? pageHead(heading) + '<div class="panel" role="status">Loading…</div>' :
     view?.error ? pageHead(heading) + alert(view.error,'error') : names[ui.page]();
   const width = Number.isFinite(sidebarWidth) && sidebarWidth >= MIN_SIDEBAR && sidebarWidth <= MAX_SIDEBAR
     ? ' style="--sidebar-width:'+sidebarWidth+'px"' : '';
   root.innerHTML = `<div class="shell"${width}>
     <header class="topbar">${brand()}<span class="workspace-name" title="${esc(s.company.name)}">${esc(s.company.name)}</span>
       <div class="top-spacer"></div>
-      <div class="connection-tools"><span data-connection="${ui.connection.kind}" role="status" title="${esc(ui.connection.detail || 'Google Sheets connection')}">${CONNECTION_LABELS[ui.connection.kind]}</span>
+      <div class="connection-tools"><span data-connection="${ui.connection.kind}" role="status" title="${esc(ui.connection.detail || 'Workspace connection')}">${CONNECTION_LABELS[ui.connection.kind]}</span>
         ${button('Refresh','refresh',{icon:'refresh',kind:'quiet',small:true})}</div>
       <div class="profile"><span aria-hidden="true" class="avatar">${esc(initials)}</span><span class="name"><strong>${esc(s.user.name)}</strong><span class="sub">${FF_ROLE_NAMES[s.user.role]}</span></span></div>
       ${button('Sign out','logout',{kind:'quiet',small:true,icon:'logout'})}
@@ -71,7 +71,7 @@ function renderWorkspace() {
       ${modules ? '<span class="nav-title">Operations</span>' + modules : ''}
       <div class="bottom"></div>${items(['settings'])}
       <button class="nav-link" type="button" data-action="appearance">${glyph('theme')}Appearance</button>
-      <button class="nav-link" type="button" data-action="guide">${glyph('help')}Help</button>
+      ${isAdmin() ? `<button class="nav-link" type="button" data-action="guide">${glyph('help')}Help</button>` : ''}
       <div class="sidebar-credit">
         <span class="sidebar-version">Version ${esc(FF_APP_VERSION)}</span>
         <span>FAST Technologies<sup>©</sup></span>
@@ -195,7 +195,7 @@ function dashboardPage() {
     },
     projects:() => `<div class="panel">${section('Project results','Assigned projects',button('Open projects','nav',{value:'projects',small:true}))}
       ${projectsTable(s.projectResults)}</div>`,
-    review:() => `<div class="panel">${section('Review queue','Posted records awaiting review or resolution.',button('Open queue','nav',{value:'review',small:true}))}
+    review:() => `<div class="panel">${section('Review queue','',button('Open queue','nav',{value:'review',small:true}))}
       <div class="list-line"><strong>Awaiting review or resolution</strong><b>${reviewCount}</b></div></div>`
   };
   const visible = preferences.order.filter(id => !preferences.hidden.includes(id));
@@ -336,12 +336,13 @@ function ledgerPage() {
         j.exchange && j.exchange.currency !== ui.snapshot.company.base ?
           '<span class="help">' + esc(money(ffSum(j.lines.filter(l=>l.debit).map(l=>l.original ?? 0)),j.exchange.currency)) + '</span>' : ''),
       statusTag(statuses.get(j.id) ?? 'Unreviewed'),button('Details','journal.details',{small:true,value:j.id})
-    ])) : empty('No postings in this range','Change the dates or create a posting.')}${paged}</div>`;
+    ])) : empty('No postings in this range')}${paged}</div>`;
 }
 
 function statusTag(state) {
-  return tag(state, ['Reviewed','Resolved','Paid','Reconciled'].includes(state) ? 'good' :
-    ['Flagged','Overdue'].includes(state) ? 'bad' : ['Unreviewed','Part-paid','Open'].includes(state) ? 'warn' : '');
+  const label = ({Reviewed:'Approved',Unreviewed:'Pending review'})[state] ?? state;
+  return tag(label, ['Approved','Resolved','Paid','Reconciled'].includes(label) ? 'good' :
+    ['Flagged','Overdue'].includes(label) ? 'bad' : ['Pending review','Part-paid','Open'].includes(label) ? 'warn' : '');
 }
 function aged(documents,type,through) {
   return documents.filter(d => d.type === type && d.date <= through && (!d.voidedDate || d.voidedDate > through))
@@ -412,7 +413,6 @@ function reportData() {
   } else if (report === 'detail') {
     headers = ['Date','Account','Entry','Reference','Description','Debit','Credit'];
     rows = ledgerReportRows(s.journals ?? [],{...filters,project}).map(l=>[l.date,accountName(l.account),l.kind,l.reference,l.memo,cents(l.debit),cents(l.credit)]);
-    summary = 'Individual debit and credit lines';
   } else if (report === 'receivables' || report === 'payables') {
     headers = ['Document','Contact','Due','Age','Open in document currency','Open in base currency'];
     const data = aged(s.documents,report === 'receivables' ? 'Invoice' : 'Bill',through).sort((a,b)=>b.days-a.days);
@@ -596,10 +596,11 @@ function reviewPage() {
   const readable = new Set(s.journals?.map(j=>j.id) ?? []);
   return pageHead('Review queue') +
     `<div class="panel flow"><div class="tabs">
-      ${['Needs review','All','Reviewed','Flagged','Resolved'].map(key=>button(key,'review.filter',{value:key,current:key===filter,small:true})).join('')}</div>
+      ${['Needs review','All','Reviewed','Flagged','Resolved'].map(key=>button(key==='Reviewed' ? 'Approved' : key,
+        'review.filter',{value:key,current:key===filter,small:true})).join('')}</div>
       ${data.length ? table(['Date','Type','Entered by','Status',''],data.map(j=>[
-        humanDate(j.date),esc(j.kind),esc(j.actor),statusTag(j.review),`<div class="actions">
-          ${j.readable || readable.has(j.id) ? button('Details','journal.details',{value:j.id,small:true}) : ''}
+      humanDate(j.date),esc(j.kind)+(j.editedAt ? '<span class="help">Edited '+esc(humanDate(j.editedAt))+'</span>' : ''),esc(j.actor),statusTag(j.review),`<div class="actions">
+          ${j.review !== 'Unreviewed' && (j.readable || readable.has(j.id)) ? button('Details','journal.details',{value:j.id,small:true}) : ''}
           ${button('Review','journal.review',{value:j.id,small:true})}</div>`
       ])) : empty('No records in this view','Choose another review status to see more entries.')}</div>`;
 }
@@ -641,7 +642,7 @@ function settingsPage() {
       (s.company.closedThrough ? button('Reopen periods','period.reopen') : '')) +
       alert(s.company.closedThrough ? 'Books closed through ' + humanDate(s.company.closedThrough) + '.' : 'All months in the books are open.');
   } else if (tab === 'storage') {
-    panel = section('Google Sheets storage','Verify the accounting history, save a checkpoint, or create a private workbook copy.') +
+    panel = section('Storage','Verify the accounting history, save a checkpoint, or create a private workbook copy.') +
       '<div class="actions">'+button('Verify ledger','storage.verify',{icon:'review'})+
       button('Save checkpoint','storage.checkpoint',{icon:'book'})+button('Create backup or archive','storage.archive',{icon:'export'})+'</div>'+
       '<p class="help">A fiscal-year archive requires that year to be closed. Backups and archives appear in the workspace owner’s Google Drive.</p>';

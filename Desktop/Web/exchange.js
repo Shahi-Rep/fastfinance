@@ -80,23 +80,29 @@ function clearCashResidual(value) {
       read:form=>({...values(form),account:row.account,currency:row.currency})});
 }
 
-function currencyExchangeForm() {
+function currencyExchangeForm(edit) {
   const view = ui.snapshot.exchange;
-  const accounts = view.accounts.filter(row=>row.balances.some(balance=>balance.amount > 0));
+  const initial = edit?.edit.fields ?? {};
+  const trade = edit?.conversion;
+  const accounts = view.accounts.map(row=>!trade || trade.account !== row.id ? row : {...row,
+    balances:row.balances.map(balance=>({...balance,amount:balance.amount +
+      (balance.currency === trade.fromCurrency ? trade.fromAmount : balance.currency === trade.toCurrency ? -trade.toAmount : 0)}))
+  }).filter(row=>row.balances.some(balance=>balance.amount > 0));
   if (!accounts.length || view.currencies.length < 2) return;
   const base = baseCode();
   const rateSourceField = field('Rate source',
-    select('rateSource',[['manual','Enter a transaction rate'],['dated','Use dated rates']],'manual'));
+    select('rateSource',[['manual','Enter a transaction rate'],['dated','Use dated rates']],edit && !initial.transactionRate ? 'dated' : 'manual'));
   const transactionRateField = field('Exchange rate',
-    input('transactionRate','',{max:22,attributes:'inputmode="decimal"'}),{help:'Enter a rate for this transaction.'});
-  const form = modalPost('Record currency exchange',grid(postingDate()+
-    field('Account',select('account',accounts.map(account=>[account.id,account.name]),accounts[0].id,'required'))+
-    field('From currency',select('fromCurrency',view.currencies,baseCode(),'required'))+
-    field('To currency',select('toCurrency',view.currencies,'','required'))+
-    field('Amount to exchange',amountInput('amount'))+reference()+rateSourceField+transactionRateField+
+    input('transactionRate',initial.transactionRate,{max:22,attributes:'inputmode="decimal"'}),{help:'Enter a rate for this transaction.'});
+  const form = modalPost('Record currency exchange',grid(postingDate(initial.date)+
+    field('Account',select('account',accounts.map(account=>[account.id,account.name]),initial.account ?? accounts[0].id,'required'))+
+    field('From currency',select('fromCurrency',view.currencies,initial.fromCurrency ?? baseCode(),'required'))+
+    field('To currency',select('toCurrency',view.currencies,initial.toCurrency ?? '','required'))+
+    field('Amount to exchange',amountInput('amount',initial.amount))+reference(false,initial.reference)+rateSourceField+transactionRateField+
+    (edit ? projectField(initial.projectId) : '')+
     '<div class="exchange-preview full" data-exchange-preview aria-live="polite"></div>'+
-    '<div class="flow full" data-exchange-deployment hidden></div>'+description()),
-    {action:'currency.exchange',submit:'Post exchange',extra:button('Check deployment','exchange.checkDeployment'),read:current=>{
+    '<div class="flow full" data-exchange-deployment hidden></div>'+description('Description',false,initial.memo)),
+    {action:'currency.exchange',edit,submit:'Post exchange',extra:button('Check deployment','exchange.checkDeployment'),read:current=>{
       const {rateSource,...entry} = values(current);
       if (rateSource === 'dated') delete entry.transactionRate;
       return entry;
@@ -109,7 +115,7 @@ function currencyExchangeForm() {
   const rates = [...view.rates].sort((a,b)=>b.date.localeCompare(a.date));
   const rateAt = code => code === base ? {rate:1e8} :
     rates.find(row=>row.currency===code && row.date<=fields.date.value);
-  let previousPair = '';
+  let previousPair = edit ? initial.fromCurrency+'/'+initial.toCurrency : '';
   function chooseCurrencies() {
     const account = accounts.find(row=>row.id===fields.account.value);
     const available = account.balances.filter(row=>row.amount>0).map(row=>row.currency);
