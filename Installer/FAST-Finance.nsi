@@ -8,14 +8,20 @@ ShowInstDetails show
 !include "x64.nsh"
 !include "LogicLib.nsh"
 !include "Sections.nsh"
+!include "FileFunc.nsh"
 
 !define PRODUCT "FAST Finance for Sheets"
 !define PUBLISHER "FAST Technologies"
-!define RELEASE "2.5.6"
+!define RELEASE "2.5.7"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FastFinanceSheets"
 !define WEBVIEW2_KEY "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define START_MENU "$SMPROGRAMS\FAST Finance for Sheets"
 !define APP_ICON "${PROJECT_ROOT}/Desktop/FAST Finance Green.ico"
+!define UPDATE_STATUS "$LOCALAPPDATA\FAST Finance\UpdateStatus.txt"
+
+Var UpdatePid
+Var UpdateStage
+Var UpdateBackup
 
 Name "${PRODUCT}"
 BrandingText "${PRODUCT}"
@@ -23,14 +29,14 @@ OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\FAST Finance Sheets"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 
-VIProductVersion "2.5.6.0"
+VIProductVersion "2.5.7.0"
 VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT}"
 VIAddVersionKey /LANG=1033 "FileDescription" "${PRODUCT} Setup"
 VIAddVersionKey /LANG=1033 "CompanyName" "${PUBLISHER}"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "${PUBLISHER}"
 VIAddVersionKey /LANG=1033 "FileVersion" "${RELEASE}"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${RELEASE}"
-VIAddVersionKey /LANG=1033 "OriginalFilename" "FAST-Finance-Setup-2.5.6-x64.exe"
+VIAddVersionKey /LANG=1033 "OriginalFilename" "FAST-Finance-Setup-2.5.7-x64.exe"
 
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"
@@ -61,6 +67,60 @@ Function .onInit
   ${If} $0 != ""
     StrCpy $INSTDIR $0
   ${EndIf}
+  ${GetParameters} $0
+  ${GetOptions} $0 "/FASTUPDATE=" $UpdatePid
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\FAST Finance Installer") p.r0 ?e'
+  Pop $1
+  ${If} $1 == 183
+    ${If} $UpdatePid != ""
+      Call MarkUpdateFailure
+    ${Else}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Another FAST Finance installer is running." /SD IDOK
+    ${EndIf}
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+  ${If} $UpdatePid != ""
+    SetSilent silent
+    ${IfNot} ${FileExists} "$INSTDIR\FAST Finance.exe"
+      Call MarkUpdateFailure
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+    System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i $UpdatePid) p.r0'
+    ${If} $0 P<> 0
+      System::Call 'kernel32::WaitForSingleObject(p r0, i 45000) i.r1'
+      System::Call 'kernel32::CloseHandle(p r0)'
+      ${If} $1 != 0
+        Call MarkUpdateFailure
+        SetErrorLevel 1
+        Abort
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function MarkUpdateFailure
+  CreateDirectory "$LOCALAPPDATA\FAST Finance"
+  ClearErrors
+  FileOpen $0 "${UPDATE_STATUS}" w
+  ${IfNot} ${Errors}
+    FileWrite $0 "Update failed"
+    FileClose $0
+  ${EndIf}
+FunctionEnd
+
+Function StopUpdate
+  SetOutPath "$TEMP"
+  ${If} $UpdateStage != ""
+    RMDir /r "$UpdateStage"
+  ${EndIf}
+  Call MarkUpdateFailure
+  ${If} ${FileExists} "$INSTDIR\FAST Finance.exe"
+    Exec '$\"$INSTDIR\FAST Finance.exe$\"'
+  ${EndIf}
+  SetErrorLevel 1
+  Abort
 FunctionEnd
 
 Function EnsureWebView2
@@ -89,10 +149,64 @@ FunctionEnd
 
 Section "FAST Finance" ProgramFiles
   SectionIn RO
-  Call EnsureWebView2
-  SetOutPath "$INSTDIR"
+  ${If} $UpdatePid == ""
+    Call EnsureWebView2
+    SetOutPath "$INSTDIR"
+  ${Else}
+    ${GetParent} "$INSTDIR" $0
+    ClearErrors
+    GetTempFileName $UpdateStage "$0"
+    ${If} ${Errors}
+      Call StopUpdate
+    ${EndIf}
+    Delete "$UpdateStage"
+    SetOutPath "$UpdateStage"
+    ${If} ${Errors}
+      Call StopUpdate
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
   File /r "${PAYLOAD}/*"
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ${If} ${Errors}
+    ${If} $UpdatePid != ""
+      Call StopUpdate
+    ${EndIf}
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+  ClearErrors
+  WriteUninstaller "$OUTDIR\Uninstall.exe"
+  ${If} ${Errors}
+    ${If} $UpdatePid != ""
+      Call StopUpdate
+    ${EndIf}
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+
+  ${If} $UpdatePid != ""
+    SetOutPath "$TEMP"
+    ${GetParent} "$INSTDIR" $0
+    ClearErrors
+    GetTempFileName $UpdateBackup "$0"
+    ${If} ${Errors}
+      Call StopUpdate
+    ${EndIf}
+    Delete "$UpdateBackup"
+    ClearErrors
+    Rename "$INSTDIR" "$UpdateBackup"
+    ${If} ${Errors}
+      Call StopUpdate
+    ${EndIf}
+    ClearErrors
+    Rename "$UpdateStage" "$INSTDIR"
+    ${If} ${Errors}
+      Rename "$UpdateBackup" "$INSTDIR"
+      Call StopUpdate
+    ${EndIf}
+    StrCpy $UpdateStage ""
+    SetOutPath "$INSTDIR"
+  ${EndIf}
   CreateDirectory "${START_MENU}"
   CreateShortCut "${START_MENU}\FAST Finance.lnk" "$INSTDIR\FAST Finance.exe" "" "$INSTDIR\FAST Finance Green.ico"
   CreateShortCut "${START_MENU}\Getting Started.lnk" "$INSTDIR\Getting Started.html"
@@ -117,12 +231,28 @@ Section "-Register shortcuts"
   StrCpy $0 ""
   ${If} ${SectionIsSelected} ${DesktopShortcut}
     StrCpy $0 "--desktop"
+  ${ElseIf} $UpdatePid != ""
+  ${AndIf} ${FileExists} "$DESKTOP\FAST Finance.lnk"
+    StrCpy $0 "--desktop"
   ${EndIf}
   ClearErrors
   ExecWait '$\"$INSTDIR\FAST Finance.exe$\" --register-shortcuts $0' $1
   ${If} ${Errors}
   ${OrIf} $1 != 0
     DetailPrint "Windows could not register the FAST Finance shortcut identity."
+  ${EndIf}
+SectionEnd
+
+Section "-Restart after update"
+  ${If} $UpdatePid != ""
+    ClearErrors
+    Exec '$\"$INSTDIR\FAST Finance.exe$\"'
+    ${If} ${Errors}
+      Call MarkUpdateFailure
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+    RMDir /r "$UpdateBackup"
   ${EndIf}
 SectionEnd
 

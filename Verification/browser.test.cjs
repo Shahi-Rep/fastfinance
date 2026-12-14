@@ -14,7 +14,7 @@ const mime = {
 };
 const companyLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGNkSA36z8DAwMDEAAUAGUYBukE4iQUAAAAASUVORK5CYII=';
 
-test('The packaged UI handles sign-in, reports, exchange, reviews, and entry corrections', { timeout: 60000 }, async t => {
+test('The packaged UI handles workspace loading, finance workflows, and app updates', { timeout: 60000 }, async t => {
   const gateway = createGateway(resolve(web, 'Gateway.gs'));
   const finance = { name: 'Test Finance Manager', email: 'test.finance@example.test', role: 'finance',
     access: { visibility: 'own', postEntries: true } };
@@ -64,11 +64,22 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
   page.on('pageerror', error => pageErrors.push(error.message));
   const operations = [];
   let olderGateway = true;
+  let firstRestore = true;
+  let showWelcome;
+  let holdLedger = false;
+  let showLedger;
+  let githubConnected = false;
+  let completeDownload;
+  const nextVersion = '9.8.7';
   await page.exposeFunction('testDesktopBridge', async (message, reportHtml) => {
     const operation = { ...message, reportHtml };
     operations.push(operation);
     if (message.type === 'gateway') {
       const request = message.payload.request;
+      if (request.action === 'ledger.page' && holdLedger) {
+        holdLedger = false;
+        await new Promise(resolve=>{ showLedger=resolve; });
+      }
       if (olderGateway) {
         assert.notEqual(request.data.report, 'incomeExpenses');
         if (request.action === 'currency.exchange') assert.equal(request.data.transactionRate, undefined);
@@ -83,7 +94,25 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
       }
       return reply;
     }
-    if (message.type === 'restoreSignIn') return null;
+    if (message.type === 'restoreSignIn') {
+      if (firstRestore) {
+        firstRestore = false;
+        await new Promise(resolve=>{ showWelcome=resolve; });
+      }
+      return null;
+    }
+    if (message.type === 'updates.check') return githubConnected
+      ? {state:'available',connected:true,version:nextVersion,repository:'Shahi-Rep/fastfinance'} : {state:'connect',connected:false};
+    if (message.type === 'updates.connect') {
+      githubConnected = !!message.payload;
+      return true;
+    }
+    if (message.type === 'updates.download') {
+      await new Promise(resolve=>{ completeDownload=resolve; });
+      return {state:'ready',connected:true,version:nextVersion,repository:'Shahi-Rep/fastfinance'};
+    }
+    if (message.type === 'updates.restart') return true;
+    if (message.type === 'updates.installFailure') return false;
     if (message.type === 'signOut') {
       gateway.success('logout', {}, {token:message.payload.token});
       return {revoked:true};
@@ -125,6 +154,8 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
       async postMessage(message) {
         const html = message.type === 'reportPdf' ? document.getElementById('financial-report-print').innerHTML : null;
         try {
+          if (message.type === 'updates.download')
+            listeners.forEach(listener => listener({ data: { type:'updateProgress',percent:43 } }));
           const data = await window.testDesktopBridge(message, html);
           listeners.forEach(listener => listener({ data: { id: message.id, data } }));
         } catch (error) {
@@ -136,6 +167,10 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
 
   const url = 'http://127.0.0.1:' + server.address().port + '/index.html';
   await page.goto(url);
+  await page.locator('.startup-preview .preview-cards').waitFor();
+  assert.equal(await page.locator('.startup-preview .preview-card').count(),3);
+  await page.getByRole('status').getByText('Opening your workspace…').waitFor({state:'attached'});
+  showWelcome();
   await page.getByRole('heading', { name: 'Welcome' }).waitFor();
   assert.equal(await page.locator('.start-top .brand-mark, .cover-art').count(), 0);
   assert.equal(await page.locator('.cover .brand-mark').count(), 1);
@@ -297,7 +332,17 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
   await submitReview.click();
   await pending.getByText('Approved',{exact:true}).waitFor();
 
+  holdLedger = true;
   await page.getByRole('button', { name: 'General ledger', exact: true }).click();
+  const preview = page.locator('[data-loading-preview="ledger"]');
+  await preview.waitFor();
+  assert.equal(await preview.locator('.preview-row').count(),6);
+  assert.equal(await preview.getAttribute('aria-hidden'),'true');
+  assert.equal(await page.getByText('Loading…',{exact:true}).count(),0);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await preview.locator('.preview-bar').first().evaluate(node=>getComputedStyle(node).animationName),'none');
+  showLedger();
+  await preview.waitFor({state:'hidden'});
   const adminExpense = page.getByRole('row').filter({ hasText: 'November subscription' });
   await adminExpense.getByText('Exempt', { exact: true }).waitFor();
   assert.equal(await page.locator('.page-head p').count(), 0);
@@ -379,5 +424,22 @@ test('The packaged UI handles sign-in, reports, exchange, reviews, and entry cor
   await revised.getByRole('button',{name:'Details'}).click();
   await dialog.getByText(/Corrected amount after checking the receipt/).waitFor();
   await dialog.getByText(/^Edited /).waitFor();
+  await dialog.getByRole('button',{name:'Done',exact:true}).click();
+
+  await page.getByRole('button',{name:'Appearance',exact:true}).click();
+  await dialog.getByRole('button',{name:'Connect GitHub',exact:true}).click();
+  const token = 'github_pat_synthetic_test_access_key_123';
+  await dialog.getByLabel('GitHub access token').fill(token);
+  await dialog.getByRole('button',{name:'Connect',exact:true}).click();
+  await dialog.getByText(`Version ${nextVersion} · Shahi-Rep/fastfinance`,{exact:true}).waitFor();
+  assert.equal(await page.evaluate(value=>Object.values(localStorage).some(item=>item.includes(value)),token),false);
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Update',exact:true}).click();
+  await page.getByRole('button',{name:'Downloading 43%'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Downloading 43%'}).isDisabled(),true);
+  completeDownload();
+  await page.getByRole('button',{name:'Restart app',exact:true}).click();
+  await page.getByRole('button',{name:'Restarting…',exact:true}).waitFor();
+  assert.equal(operations.filter(operation=>operation.type === 'updates.restart').length,1);
   assert.deepEqual(pageErrors, []);
 });

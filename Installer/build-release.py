@@ -1,4 +1,4 @@
-"""Build the FAST Finance 2.5.6 Windows x64 installer."""
+"""Build the FAST Finance 2.5.7 Windows x64 installer."""
 
 import argparse
 import os
@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FILENAME = "FAST-Finance-Setup-2.5.6-x64.exe"
+FILENAME = "FAST-Finance-Setup-2.5.7-x64.exe"
 
 
 def write_uninstall_commands(payload, commands_file):

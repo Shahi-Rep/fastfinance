@@ -61,6 +61,7 @@ internal sealed partial class FinanceWindow : Form
 	private readonly string webFolder = Path.Combine(AppContext.BaseDirectory, "Web");
 
 	private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
+	private readonly ReleaseUpdater updater = new(LocalFolder);
 
 	private bool loading = true;
 
@@ -178,9 +179,13 @@ internal sealed partial class FinanceWindow : Form
 				"reportPdf" => await SaveReportPdfAsync(property),
 				"newSheet" => Open("https://sheets.google.com/create"),
 				"guide" => Open(Path.Combine(AppContext.BaseDirectory, "Getting Started.html")),
+				"updates.tokenPage" => Open("https://github.com/settings/personal-access-tokens/new"),
+				"updates.check" or "updates.connect" or "updates.download" or "updates.restart" or "updates.installFailure" =>
+					await UpdateAsync(text, property),
 				"print" => Print(),
 				_ => throw new UserMessage("This desktop action is unavailable."),
 			}, null);
+			if (text == "updates.restart") BeginInvoke((Action)Close);
 		}
 		catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
 		{
@@ -201,6 +206,45 @@ internal sealed partial class FinanceWindow : Form
 		{
 			Reply(id, null, "The desktop action could not be completed.");
 		}
+	}
+
+	private async Task<object?> UpdateAsync(string action, JsonElement data)
+	{
+		try
+		{
+			switch (action)
+			{
+				case "updates.check":
+					return await updater.CheckAsync(lifetime.Token);
+				case "updates.connect":
+					await updater.SetTokenAsync(data.GetString()?.Trim() ?? "", lifetime.Token);
+					return true;
+				case "updates.download":
+					return await updater.DownloadAsync(UpdateProgress, lifetime.Token);
+				case "updates.restart":
+					await updater.StartInstallerAsync(lifetime.Token);
+					return true;
+				case "updates.installFailure":
+					return updater.TakeInstallFailure();
+				default:
+					throw new UserMessage("This update action is unavailable.");
+			}
+		}
+		catch (InvalidOperationException error) { throw new UserMessage(error.Message); }
+		catch (Exception error) when (error is HttpRequestException || error is OperationCanceledException && !lifetime.IsCancellationRequested)
+		{
+			throw new UserMessage("Could not complete the GitHub request. Check the connection and try again.");
+		}
+		catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException)
+		{
+			throw new UserMessage("Windows could not access the update files. Check available disk space and try again.");
+		}
+	}
+
+	private void UpdateProgress(int percent)
+	{
+		if (!loading && !IsDisposed && !lifetime.IsCancellationRequested)
+			view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "updateProgress", percent }, JsonOptions));
 	}
 
 	private void Reply(string id, object? data, string? error)

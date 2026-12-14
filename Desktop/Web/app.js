@@ -140,7 +140,7 @@ function native(type, payload = null) {
     const timer = setTimeout(() => {
       bridgeRequests.delete(id);
       reject(new Error('The desktop request timed out. Try again.'));
-    }, ['export','print','reportPdf'].includes(type) ? 180000 : 70000);
+    }, type === 'updates.download' ? 510000 : ['export','print','reportPdf'].includes(type) ? 180000 : 70000);
     bridgeRequests.set(id, {resolve,reject,timer});
     webview.postMessage({id,type,payload});
   });
@@ -736,7 +736,8 @@ function openAppearance() {
   const form = showDialog('Appearance', `<div class="form-grid">
     ${field('Theme',select('theme',[['system','Match Windows'],['light','Light'],['dark','Dark']],ui.pref.theme))}
     ${field('Accent color',select('accent',[['green','Evergreen'],['blue','Harbor blue'],['violet','Iris']],ui.pref.accent))}
-    <div class="full">${checkbox('glass','yes','Transparent windows','',ui.pref.glass)}</div></div>`, {
+    <div class="full">${checkbox('glass','yes','Transparent windows','',ui.pref.glass)}</div>
+    <div class="full" data-update-settings>${updateSettings()}</div></div>`, {
     submit:'Save appearance',onSubmit:async current => {
       const data = values(current);
       ui.pref = {theme:data.theme,accent:data.accent,glass:data.glass === 'yes'};
@@ -779,6 +780,7 @@ async function signOut(keepRemembered) {
 async function clickAction(action, value, target) {
   if (action === 'dialog.close') closeDialog();
   else if (action === 'appearance') openAppearance();
+  else if (action.startsWith('updates.')) await appUpdateAction(action);
   else if (action === 'guide' || action === 'newSheet') await native(action);
   else if (action === 'copyScript') {
     const response = await fetch('Gateway.gs?v='+encodeURIComponent(FF_APP_VERSION),{cache:'no-store'});
@@ -866,6 +868,7 @@ document.addEventListener('click', event => {
 addEventListener('load',() => {
   applyTheme();
   restoreOnLaunch();
+  startAppUpdates();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
   setInterval(updateResendCountdown,1000);
   setInterval(checkConnection,30000);

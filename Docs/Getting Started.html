@@ -37,7 +37,7 @@ footer sup{font-size:.75em}
 <nav aria-label="Guide sections"><a href="#install">Install</a><a href="#connect">Connect Google Sheets</a><a href="#update">Update a workspace</a><a href="#users">Team access</a><a href="#books">Start the books</a><a href="#support">Troubleshooting</a></nav>
 <section id="install">
 <h2>1. Install FAST Finance</h2>
-<p>Run <code>FAST-Finance-Setup-2.5.6-x64.exe</code> on supported 64-bit Windows 10 or 11. Open FAST Finance from the Start menu or select <strong>Desktop shortcut</strong> during setup. Setup includes the .NET 10 runtime and installs Microsoft’s WebView2 Runtime if it is missing. Internet access is needed to install WebView2 and use the workspace. Windows may show an unknown-publisher notice on an unsigned installer.</p>
+<p>Run <code>FAST-Finance-Setup-2.5.7-x64.exe</code> on supported 64-bit Windows 10 or 11. Open FAST Finance from the Start menu or select <strong>Desktop shortcut</strong> during setup. Setup includes the .NET 10 runtime and installs Microsoft’s WebView2 Runtime if it is missing. Internet access is needed to install WebView2 and use the workspace. Windows may show an unknown-publisher notice on an unsigned installer.</p>
 <p>If the taskbar still shows the previous icon after updating, unpin that shortcut, open FAST Finance from the Start menu, and pin the green F icon.</p>
 </section>
 <section id="connect">
@@ -56,7 +56,8 @@ footer sup{font-size:.75em}
 </section>
 <section id="update">
 <h2>Update an existing workspace</h2>
-<p>Install FAST Finance 2.5.6 and update the gateway to enable entry corrections. Use <strong>Exchange → Check deployment</strong> to find the connected workspace URL. Make a private copy of the existing Google Sheet before replacing the code. Archive any additional public Apps Script deployments running 2.3.1 through 2.4.1 in <strong>Deploy → Manage deployments</strong>.</p>
+<p>To update from FAST Finance 2.5.7 or later, open <strong>Appearance → App updates</strong>. If GitHub asks for access, select <strong>Connect GitHub</strong> and enter a fine-grained token with <strong>Contents: Read-only</strong> access to <strong>Shahi-Rep/fastfinance</strong>, <strong>Shahi-Rep/4AI</strong>, or both. Choose <strong>Update</strong>, wait for the download, then select <strong>Restart app</strong>.</p>
+<p>If you use a gateway earlier than 2.5.6, deploy the bundled gateway to enable entry corrections. Use <strong>Exchange → Check deployment</strong> to find the connected workspace URL. Make a private copy of the existing Google Sheet before replacing the code. Archive any additional public Apps Script deployments running 2.3.1 through 2.4.1 in <strong>Deploy → Manage deployments</strong>.</p>
 <ol>
   <li>Close FAST Finance, install the update, and reopen the app.</li>
   <li>On the welcome screen, choose <strong>Set up a company → Copy gateway script</strong>. As a signed-in administrator, use <strong>Settings → Users → Copy gateway script</strong> or <strong>Exchange → Check deployment → Copy gateway script</strong>.</li>

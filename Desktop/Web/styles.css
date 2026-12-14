@@ -214,6 +214,39 @@ td .help { display: block; max-width: 28rem; overflow-wrap: anywhere; }
 }
 .page-head .actions { justify-content: flex-end; }
 .flow { display: grid; gap: 15px; min-width: 0; }
+.screen-reader-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.preview-bar {
+  display: block; width: var(--preview-width,100%); height: 11px; border-radius: 6px;
+  background: linear-gradient(105deg,var(--soft) 26%,color-mix(in srgb,var(--soft) 50%,var(--line)) 50%,var(--soft) 74%);
+  background-size: 230% 100%; animation: preview-sweep 1.85s ease-in-out infinite;
+}
+@keyframes preview-sweep { from { background-position: 125% 50%; } to { background-position: -85% 50%; } }
+.preview-title { width: min(210px,50%); }
+.preview-title .preview-bar { height: 19px; }
+.preview-actions { display: flex; gap: 8px; }
+.preview-actions .preview-bar { width: clamp(55px,8vw,104px); height: 33px; border-radius: 9px; }
+.preview-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); gap: 10px; max-width: 570px; }
+.preview-filters .preview-bar { height: 33px; border-radius: 9px; }
+.preview-table { display: grid; gap: 13px; }
+.preview-row { display: grid; grid-template-columns: var(--preview-columns); gap: clamp(7px,2vw,22px);
+  align-items: center; min-height: 36px; border-top: 1px solid var(--line); padding-top: 10px; }
+.preview-row.preview-header { border: 0; padding: 0 8px; background: var(--panel); border-radius: 8px; }
+.preview-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); gap: 12px; }
+.preview-card { display: grid; align-content: space-between; gap: 14px; min-height: 92px; }
+.preview-card .preview-bar:nth-child(2) { height: 21px; width: min(var(--preview-width,75%),140px); }
+[data-update-sidebar]:empty { display: none; }
+[data-update-sidebar] .update-command { width: 100%; }
+.update-settings { padding-top: 14px; border-top: 1px solid var(--line); gap: 9px; }
+.update-settings h3 { margin: 0; }
+.update-command:disabled { cursor: wait; }
+.update-ring {
+  display: inline-block; width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
+  background: conic-gradient(from 0deg,var(--accent) var(--update-progress),var(--line) 0);
+  mask: radial-gradient(transparent 51%,#000 56%);
+}
 .dashboard {
   display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 14px;
 }
@@ -293,13 +326,16 @@ textarea { resize: vertical; min-height: 67px; }
 .startup-card .brand-mark { width: 50px; height: 50px; border-radius: 14px; margin-bottom: 7px; }
 .startup-card h1 { font-size: 29px; }
 .startup-card p { color: var(--muted); }
-.startup-progress { width: min(100%,232px); height: 6px; margin: 12px 0 3px; border-radius: 10px; overflow: hidden; background: var(--soft); }
-.startup-progress span { display: block; width: 45%; height: 100%; border-radius: inherit;
-  background: var(--accent); animation: startup-progress .9s ease-in-out infinite alternate; }
-@keyframes startup-progress {
-  from { transform: translateX(0); }
-  to { transform: translateX(122%); }
-}
+.startup-preview { min-height: 100dvh; background: var(--base); }
+.startup-preview > header { height: 62px; padding: 0 23px; display: flex; align-items: center; gap: 10px;
+  background: var(--glass); border-bottom: 1px solid var(--line); }
+.startup-preview-body { display: grid; grid-template-columns: clamp(130px,19vw,224px) minmax(0,1fr); min-height: calc(100dvh - 62px); }
+.startup-preview-nav { padding: 28px 21px; display: grid; align-content: start; gap: 21px;
+  background: var(--glass); border-right: 1px solid var(--line); }
+.startup-preview-nav .preview-bar:nth-child(even) { width: 72%; }
+.startup-preview-content { align-content: start; padding: 26px 27px; }
+.startup-preview-list { display: grid; gap: 16px; }
+.startup-preview-list .preview-bar:nth-child(even) { width: 81%; }
 .auth-start { height: 100dvh; min-height: 0; grid-template-rows: 54px minmax(0,1fr); overflow: hidden; }
 .auth-start .start-inner { min-height: 0; margin: 0 auto; padding: 12px 0 20px; align-content: normal; align-items: center; }
 .auth-start .start-card { min-height: 0; max-height: 100%; }
@@ -415,6 +451,7 @@ dialog::backdrop { background: #12273268; backdrop-filter: blur(7px) saturate(.9
   .auth-start .cover h1 { margin-block: 11px 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .preview-bar { animation: none; }
   * { transition: none !important; }
   .startup-progress span { animation: none; }
 }

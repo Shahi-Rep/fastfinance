@@ -1,6 +1,12 @@
-# FAST Finance 2.5.6
+# FAST Finance 2.5.7
 
 Reviewers can see entry details and submit a decision in one dialog. Finance managers can correct their own eligible postings from My entries. FAST Finance requires an edit reason, records the original and the correction, and returns the replacement to the review queue. Windows can remember multiple workspace accounts separately.
+
+## App updates
+
+**Appearance → App updates** checks the stable Windows releases in `Shahi-Rep/fastfinance` and `Shahi-Rep/4AI`. For private releases, connect a fine-grained GitHub token with **Contents: Read-only** access to either repository or both. The app encrypts the token for the current Windows user and uses it only with the GitHub API. The app verifies the installer against the SHA-256 digest and size published by GitHub before running the silent per-user upgrade.
+
+To publish an update, tag the source commit as `vMAJOR.MINOR.PATCH`, publish a stable release, and attach `FAST-Finance-Setup-MAJOR.MINOR.PATCH-x64.exe`. Use the versioned output from the build below. When both repositories offer the same version, the app chooses `Shahi-Rep/fastfinance`.
 
 ## Source layout
 
@@ -24,7 +30,7 @@ Run from the root of the source package.
 python Installer/build-release.py
 ```
 
-If NSIS is outside your PATH, pass the full path to `makensis` with `--makensis`. The output is `Dist/FAST-Finance-Setup-2.5.6-x64.exe`.
+If NSIS is outside your PATH, pass the full path to `makensis` with `--makensis`. The output is `Dist/FAST-Finance-Setup-2.5.7-x64.exe`.
 
 To publish the Windows desktop files separately, run the following command.
 

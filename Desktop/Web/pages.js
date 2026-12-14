@@ -38,6 +38,27 @@ function pageLabel(key) {
   return PAGE_LABELS[key];
 }
 
+function workspaceLoadingPreview(page, heading) {
+  const columns = {ledger:'1fr 1fr 2.4fr 1fr 1fr .65fr',review:'1fr 1.2fr 1.6fr 1fr .65fr',
+    sales:'1fr 1.8fr 1fr 1fr .9fr',purchases:'1fr 1.8fr 1fr 1fr .9fr',reports:'2fr 1.2fr 1fr',
+    custody:'1fr 1.2fr 1.8fr 1fr',exchange:'1fr 1.8fr 1fr 1fr',bank:'1fr 2fr 1fr'}[page] ?? '1.8fr 1.4fr 1fr 1fr';
+  const bar = (width, style = '')=>`<span class="preview-bar ${style}" style="--preview-width:${width}%"></span>`;
+  const row = (number, style = '')=>`<div class="preview-row ${style}">${columns.split(' ')
+    .map((_,index)=>bar(49 + ((number * 13 + index * 15) % 44))).join('')}</div>`;
+  const filters = ['ledger','reports','review','bank','budgets','sales','purchases'].includes(page)
+    ? `<div class="preview-filters">${bar(100)}${bar(100)}${bar(100)}</div>` : '';
+  const cards = ['custody','exchange','reports','budgets'].includes(page)
+    ? `<div class="preview-cards">${[1,2,3].map(()=>`<div class="panel preview-card">${bar(57)}${bar(82)}</div>`).join('')}</div>` : '';
+  return pageHead(heading,`<div class="preview-actions" aria-hidden="true">${bar(100)}${bar(100)}</div>`) +
+    `<div class="screen-reader-only" role="status">Loading ${esc(heading)}…</div>
+    <div class="flow workspace-preview" data-loading-preview="${esc(page)}" aria-hidden="true">
+      ${cards}<div class="panel preview-table" style="--preview-columns:${columns}">
+        <div class="preview-title">${bar(100)}</div>${filters}${row(0,'preview-header')}
+        ${Array.from({length:5},(_,index)=>row(index+1)).join('')}
+      </div>
+    </div>`;
+}
+
 const MIN_SIDEBAR = 154;
 const MAX_SIDEBAR = 355;
 let sidebarWidth = local.get('sidebar-width',0);
@@ -54,7 +75,7 @@ function renderWorkspace() {
     budgets:budgetsPage,assets:assetsPage,payroll:payrollPage,review:reviewPage,settings:settingsPage};
   const heading = pageLabel(ui.page);
   const view = ui.workspaceView;
-  const outlet = view?.loading ? pageHead(heading) + '<div class="panel" role="status">Loading…</div>' :
+  const outlet = view?.loading ? workspaceLoadingPreview(ui.page,heading) :
     view?.error ? pageHead(heading) + alert(view.error,'error') : names[ui.page]();
   const width = Number.isFinite(sidebarWidth) && sidebarWidth >= MIN_SIDEBAR && sidebarWidth <= MAX_SIDEBAR
     ? ' style="--sidebar-width:'+sidebarWidth+'px"' : '';
@@ -71,6 +92,7 @@ function renderWorkspace() {
       ${modules ? '<span class="nav-title">Operations</span>' + modules : ''}
       <div class="bottom"></div>${items(['settings'])}
       <button class="nav-link" type="button" data-action="appearance">${glyph('theme')}Appearance</button>
+      <div data-update-sidebar>${updateCommand(true)}</div>
       ${isAdmin() ? `<button class="nav-link" type="button" data-action="guide">${glyph('help')}Help</button>` : ''}
       <div class="sidebar-credit">
         <span class="sidebar-version">Version ${esc(FF_APP_VERSION)}</span>

@@ -19,14 +19,23 @@
   <script src="exchange.js" defer></script>
   <script src="custody.js" defer></script>
   <script src="workflows.js" defer></script>
+  <script src="updates.js" defer></script>
 </head>
 <body>
-  <main id="app" aria-live="off"><section class="startup-screen" aria-label="FAST Finance startup">
-    <div class="startup-card">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <h1>FAST Finance</h1>
-      <p>Loading your workspace…</p>
-      <div class="startup-progress" role="progressbar" aria-label="Loading workspace"><span></span></div>
+  <main id="app" aria-live="off"><section class="startup-preview" aria-label="FAST Finance startup">
+    <header><span class="brand-mark" aria-hidden="true"></span><strong>FAST Finance</strong></header>
+    <div class="screen-reader-only" role="status">Opening your workspace…</div>
+    <div class="startup-preview-body" aria-hidden="true">
+      <div class="startup-preview-nav"><span class="preview-bar"></span><span class="preview-bar"></span><span class="preview-bar"></span><span class="preview-bar"></span></div>
+      <div class="startup-preview-content flow">
+        <div class="preview-title"><span class="preview-bar"></span></div>
+        <div class="preview-cards">
+          <div class="panel preview-card"><span class="preview-bar"></span><span class="preview-bar"></span></div>
+          <div class="panel preview-card"><span class="preview-bar"></span><span class="preview-bar"></span></div>
+          <div class="panel preview-card"><span class="preview-bar"></span><span class="preview-bar"></span></div>
+        </div>
+        <div class="panel startup-preview-list"><span class="preview-bar"></span><span class="preview-bar"></span><span class="preview-bar"></span><span class="preview-bar"></span></div>
+      </div>
     </div>
   </section></main>
   <div id="financial-report-print"></div>
